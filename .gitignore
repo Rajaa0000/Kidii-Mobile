@@ -1,0 +1,9 @@
+.dart_tool/
+build/
+.idea/
+*.iml
+.flutter-plugins*
+android/key.properties
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+*.jks
