@@ -1,2 +1,4 @@
 name: kidiimobile
 #TODO: Generate or merge with the Flutter project's pubspec.yaml.
+environment:
+  sdk: '^3.13.0'
