@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,7 +6,6 @@ import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
 import 'package:kidiimobile/core/theme/app_colors.dart';
 import 'package:kidiimobile/core/widgets/kidii_logo.dart';
 import 'package:kidiimobile/core/widgets/primary_button.dart';
-// ignore: unused_import
 import 'package:kidiimobile/features/auth/application/providers/auth_providers.dart';
 import 'package:kidiimobile/features/auth/presentation/widgets/auth_scaffold.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -69,7 +69,7 @@ class WelcomeScreen extends ConsumerWidget {
                         label: l.logIn,
                         outlined: true,
                         onPressed: () => context.push('/login')),
-                    /**if (kDebugMode) ...[
+                    if (kDebugMode) ...[
                       const SizedBox(height: 8),
                       TextButton(
                         onPressed: () => ref
@@ -77,7 +77,7 @@ class WelcomeScreen extends ConsumerWidget {
                             .enterDemoMode(),
                         child: Text(l.exploreDemo),
                       ),
-                    ],**/
+                    ],
                     const SizedBox(height: 12),
                     Text(l.freeForParents,
                         textAlign: TextAlign.center,

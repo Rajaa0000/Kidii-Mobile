@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-
+//bottom
 // ───────────────────────── Colors ─────────────────────────
 class C {
   static const bg = Color(0xFFFFF6EA);
@@ -161,7 +161,7 @@ class _PresenceScreenState extends State<PresenceScreen> {
             SafeArea(
               child: Column(
                 children: [
-                  _header(),
+                  _header(context),
                   Expanded(
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(14, 6, 14, 16),
@@ -177,7 +177,6 @@ class _PresenceScreenState extends State<PresenceScreen> {
                       ],
                     ),
                   ),
-                  _bottomNav(),
                 ],
               ),
             ),
@@ -194,13 +193,13 @@ class _PresenceScreenState extends State<PresenceScreen> {
   );
 
   // ── Header ──
-  Widget _header() {
+  Widget _header(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
       child: Row(
         children: [
           IconButton(
-            onPressed: () {},
+            onPressed: () => Navigator.of(context).maybePop(),
             icon: const Icon(Icons.arrow_back, color: C.ink),
           ),
           Text(
@@ -212,20 +211,6 @@ class _PresenceScreenState extends State<PresenceScreen> {
             ),
           ),
           const Spacer(),
-          // language toggle
-          GestureDetector(
-            onTap: () =>
-                setState(() => lang = lang == Lang.fr ? Lang.ar : Lang.fr),
-            child: Container(
-              margin: const EdgeInsetsDirectional.only(end: 8),
-              padding: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.translate, size: 18, color: C.ink),
-            ),
-          ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             decoration: BoxDecoration(
@@ -527,78 +512,4 @@ class _PresenceScreenState extends State<PresenceScreen> {
   }
 
   // ── Bottom nav ──
-  int _tab = 0;
-
-  Widget _bottomNav() {
-    Widget item(int i, IconData icon, String label, {int badge = 0}) {
-      final active = _tab == i;
-      final color = active ? C.greenDark : C.muted;
-      return Expanded(
-        child: InkWell(
-          onTap: () => setState(() => _tab = i),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Icon(icon, color: color, size: 24),
-                    if (badge > 0)
-                      PositionedDirectional(
-                        top: -4,
-                        end: -6,
-                        child: Container(
-                          width: 16,
-                          height: 16,
-                          alignment: Alignment.center,
-                          decoration: const BoxDecoration(
-                            color: C.red,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Text(
-                            '$badge',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-                    color: color,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: C.border),
-      ),
-      child: Row(
-        children: [
-          item(0, Icons.home_outlined, s('home')),
-          item(1, Icons.notifications_none, s('alerts'), badge: 2),
-          item(2, Icons.wb_sunny_outlined, s('settings')),
-        ],
-      ),
-    );
-  }
 }

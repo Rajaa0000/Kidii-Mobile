@@ -105,6 +105,28 @@ const _weekdaysLong = <Lang, List<String>>{
 
 typedef Tr = String Function(String key);
 
+class MealsFeatureScreen extends StatelessWidget {
+  const MealsFeatureScreen({super.key, required this.showMeals});
+
+  final bool showMeals;
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = Localizations.localeOf(context).languageCode == 'ar'
+        ? Lang.ar
+        : Lang.fr;
+    String translate(String key) => _t[lang]![key]!;
+    final title = translate(showMeals ? 'meals' : 'timetable');
+
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: showMeals
+          ? MealsView(lang: lang, s: translate)
+          : TimetableView(lang: lang, s: translate),
+    );
+  }
+}
+
 // ───────────────────────── App / demo root ─────────────────────────
 class App extends StatelessWidget {
   const App({super.key});
@@ -121,8 +143,7 @@ class App extends StatelessWidget {
   );
 }
 
-/// Demo only: the translate button switches language, the swap button
-/// switches between the two screens. In your real app, push each screen
+/// Demo only: the swap button switches between the two screens. In your real app, push each screen
 /// from your navigation and read the language from your locale instead.
 class DemoRoot extends StatefulWidget {
   const DemoRoot({super.key});
@@ -142,8 +163,6 @@ class _DemoRootState extends State<DemoRoot> {
       lang: lang,
       s: s,
       title: s(showMeals ? 'meals' : 'timetable'),
-      onToggleLang: () =>
-          setState(() => lang = lang == Lang.fr ? Lang.ar : Lang.fr),
       onSwapScreen: () => setState(() => showMeals = !showMeals),
       body: showMeals
           ? MealsView(lang: lang, s: s)
@@ -158,7 +177,7 @@ class Shell extends StatefulWidget {
   final Tr s;
   final String title;
   final Widget body;
-  final VoidCallback onToggleLang, onSwapScreen;
+  final VoidCallback onSwapScreen;
 
   const Shell({
     super.key,
@@ -166,7 +185,6 @@ class Shell extends StatefulWidget {
     required this.s,
     required this.title,
     required this.body,
-    required this.onToggleLang,
     required this.onSwapScreen,
   });
 
@@ -253,7 +271,6 @@ class _ShellState extends State<Shell> {
           ),
           const Spacer(),
           _roundBtn(Icons.swap_horiz, widget.onSwapScreen), // demo only
-          _roundBtn(Icons.translate, widget.onToggleLang), // demo only
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             decoration: BoxDecoration(

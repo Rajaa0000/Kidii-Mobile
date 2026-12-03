@@ -211,20 +211,6 @@ class _PresenceScreenState extends State<PresenceScreen> {
             ),
           ),
           const Spacer(),
-          // language toggle
-          GestureDetector(
-            onTap: () =>
-                setState(() => lang = lang == Lang.fr ? Lang.ar : Lang.fr),
-            child: Container(
-              margin: const EdgeInsetsDirectional.only(end: 8),
-              padding: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.translate, size: 18, color: C.ink),
-            ),
-          ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             decoration: BoxDecoration(

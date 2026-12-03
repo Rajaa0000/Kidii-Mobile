@@ -1,4 +1,143 @@
 {
   "@@locale": "fr",
-  "appTitle": "Kidii"
+  "appTitle": "Kidii",
+  "welcomeTitle": "La journée de votre enfant, partagée avec vous",
+  "welcomeSubtitle": "Présence, départ, repas et emploi du temps de votre crèche, en temps réel.",
+  "createAccount": "Créer un compte",
+  "logIn": "Se connecter",
+  "exploreDemo": "Découvrir l’application (démo)",
+  "freeForParents": "Gratuit pour les parents. Votre crèche vous donne l’accès.",
+  "loginTitle": "Bon retour",
+  "loginHint": "Connectez-vous avec votre e-mail et votre mot de passe.",
+  "signupTitle": "Créez votre compte",
+  "signupHint": "Utilisez l’adresse e-mail que votre crèche a enregistrée pour vous, puis choisissez un mot de passe.",
+  "email": "E-mail",
+  "password": "Mot de passe",
+  "confirmPassword": "Confirmer le mot de passe",
+  "forgotPassword": "Mot de passe oublié ?",
+  "sendCode": "Envoyer le code",
+  "createAccountButton": "Créer mon compte",
+  "consent": "J’accepte les conditions d’utilisation et la politique de confidentialité, y compris le traitement des données de mon enfant.",
+  "codeTitle": "Vérifiez vos e-mails",
+  "codeSent": "Nous avons envoyé un code à 6 chiffres à {email}",
+  "@codeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "verify": "Vérifier",
+  "resendIn": "Renvoyer dans {seconds} s",
+  "@resendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "resendCode": "Renvoyer le code",
+  "changeEmail": "Changer d’e-mail",
+  "spamHint": "Pas dans votre boîte de réception ? Vérifiez vos spams.",
+  "callKindergarten": "Appeler la crèche",
+  "kindergartenPhoneUnavailable": "Le numéro de la crèche n’est pas encore disponible.",
+  "kindergartenName": "Les Petits Anges",
+  "homeDate": "Mercredi 4 novembre",
+  "chooseChildTitle": "Qui souhaitez-vous voir ?",
+  "childStatusPresent": "Présent",
+  "childStatusNotArrived": "Pas encore arrivé",
+  "childStatusAbsent": "Absent",
+  "tabHome": "Accueil",
+  "tabAlerts": "Alertes",
+  "tabSettings": "Paramètres",
+  "alertsToday": "Aujourd’hui",
+  "alertsYesterday": "Hier",
+  "alertsEarlier": "Plus tôt",
+  "alertsMarkAllRead": "Tout marquer comme lu",
+  "alertsEmpty": "Aucune alerte pour le moment.",
+  "alertArrival": "{child} est arrivé à {time}",
+  "@alertArrival": {
+    "placeholders": {
+      "child": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "alertPickupFatima": "{child} a été récupéré par Fatima à {time}",
+  "@alertPickupFatima": {
+    "placeholders": {
+      "child": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "alertPickupKarim": "{child} a été récupéré par Karim à {time}",
+  "@alertPickupKarim": {
+    "placeholders": {
+      "child": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "alertMarkedAbsent": "{child} a été marqué absent aujourd’hui",
+  "@alertMarkedAbsent": {
+    "placeholders": {
+      "child": {
+        "type": "String"
+      }
+    }
+  },
+  "alertMonday": "Lun",
+  "attendance": "Présence",
+  "attendancePresent": "Présent",
+  "attendanceUnavailable": "Présence indisponible",
+  "arrivalTime": "à 08:15",
+  "attendanceSummary": "14 jours de présence ce mois",
+  "meals": "Repas",
+  "mealDetails": "Aujourd’hui : couscous aux légumes",
+  "timetable": "Emploi du temps",
+  "nextActivity": "Prochain : dessin à 10:00",
+  "foodRestrictions": "Restrictions alimentaires",
+  "restrictionDetails": "Cacahuètes, lait",
+  "lastUpdated": "Mis à jour à 10:32",
+  "retry": "Réessayer",
+  "errorGeneric": "Une erreur est survenue. Réessayez.",
+  "errorOffline": "Pas de connexion. Réessayez.",
+  "errorWrongCredentials": "E-mail ou mot de passe incorrect.",
+  "errorPasswordMismatch": "Les mots de passe ne correspondent pas.",
+  "errorPasswordShort": "Au moins 8 caractères.",
+  "errorEmail": "Adresse e-mail invalide.",
+  "language": "Langue",
+  "languageArabic": "Arabe",
+  "languageFrench": "Français",
+  "settingsPhoneNumber": "Numéro de téléphone",
+  "settingsChildren": "Mes enfants",
+  "settingsPhoneChangeHint": "Pour changer votre numéro, contactez la crèche.",
+  "notifications": "Notifications",
+  "notificationsEnabled": "Activées",
+  "notificationsDisabled": "Désactivées",
+  "appVersion": "Kidii · version {version}",
+  "@appVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "logOut": "Se déconnecter",
+  "notificationsOff": "Les notifications sont désactivées. Vous ne serez pas alerté quand votre enfant arrive.",
+  "turnOn": "Activer",
+  "soon": "Écran à construire d’après la spécification.",
+  "benefit1": "Arrivée et départ en direct",
+  "benefit2": "Repas et emploi du temps de la semaine",
+  "benefit3": "Alertes sur votre téléphone"
 }

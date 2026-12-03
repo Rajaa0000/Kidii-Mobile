@@ -1,1 +1,7 @@
-# TODO: Configure Dart analysis rules.
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+include: package:flutter_lints/flutter.yaml

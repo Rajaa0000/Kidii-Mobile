@@ -10,8 +10,12 @@ import 'package:kidiimobile/features/auth/presentation/screens/login_screen.dart
 import 'package:kidiimobile/features/auth/presentation/screens/signup_screen.dart';
 import 'package:kidiimobile/features/auth/presentation/screens/welcome_screen.dart';
 import 'package:kidiimobile/features/children/presentation/screens/child_picker_screen.dart';
+import 'package:kidiimobile/features/food_restrictions/presentation/screens/food_restrictions_screen.dart';
 import 'package:kidiimobile/features/home/presentation/screens/home_screen.dart';
-import 'package:kidiimobile/core/widgets/coming_soon_screen.dart';
+import 'package:kidiimobile/features/attendance/presentation/widgets/attendance_scaffold.dart'
+    as attendance;
+import 'package:kidiimobile/features/meals/presentation/widgets/meals_scaffold.dart'
+    as meals;
 import 'package:kidiimobile/features/settings/presentation/screens/settings_screen.dart';
 import 'package:kidiimobile/features/splash/splash_screen.dart';
 
@@ -67,20 +71,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                       path: 'attendance',
-                      builder: (_, __) =>
-                          const ComingSoonScreen(titleKey: 'attendance')),
+                      builder: (_, __) => const attendance.PresenceScreen()),
                   GoRoute(
                       path: 'meals',
                       builder: (_, __) =>
-                          const ComingSoonScreen(titleKey: 'meals')),
+                          const meals.MealsFeatureScreen(showMeals: true)),
                   GoRoute(
                       path: 'timetable',
                       builder: (_, __) =>
-                          const ComingSoonScreen(titleKey: 'timetable')),
+                          const meals.MealsFeatureScreen(showMeals: false)),
                   GoRoute(
                       path: 'food-restrictions',
-                      builder: (_, __) =>
-                          const ComingSoonScreen(titleKey: 'foodRestrictions')),
+                      builder: (_, __) => const FoodRestrictionsScreen()),
                 ]),
           ]),
           StatefulShellBranch(routes: [
