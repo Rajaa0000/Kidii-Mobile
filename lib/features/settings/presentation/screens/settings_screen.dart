@@ -1,37 +1,34 @@
 import 'package:flutter/material.dart';
-
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:async';
-
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:kidiimobile/core/config/demo_mode_cubit.dart';
-import 'package:kidiimobile/core/device/notification_permission_cubit.dart';
+import 'package:kidiimobile/core/config/demo_mode.dart';
 import 'package:kidiimobile/core/device/permissions_service.dart';
 import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
-import 'package:kidiimobile/core/l10n/locale_cubit.dart';
-import 'package:kidiimobile/core/storage/settings_return_cubit.dart';
+import 'package:kidiimobile/core/l10n/locale_controller.dart';
+import 'package:kidiimobile/core/storage/settings_return_state.dart';
 import 'package:kidiimobile/core/theme/app_colors.dart';
 import 'package:kidiimobile/core/widgets/initials_avatar.dart';
-import 'package:kidiimobile/features/auth/logic/auth_cubit.dart';
-import 'package:kidiimobile/features/children/logic/children_cubit.dart';
+import 'package:kidiimobile/features/auth/application/providers/auth_providers.dart';
+import 'package:kidiimobile/features/children/application/providers/children_providers.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-class SettingsScreen extends StatefulWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen>
+class _SettingsScreenState extends ConsumerState<SettingsScreen>
     with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && context.read<SettingsReturnCubit>().state) {
+      if (mounted && ref.read(settingsReturnPendingProvider)) {
         _consumeSettingsReturn();
       }
     });
@@ -46,53 +43,51 @@ class _SettingsScreenState extends State<SettingsScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(context.read<NotificationPermissionCubit>().refresh());
-      if (context.read<SettingsReturnCubit>().state) {
+      ref.invalidate(notificationPermissionProvider);
+      if (ref.read(settingsReturnPendingProvider)) {
         _consumeSettingsReturn();
       }
     }
   }
 
   Future<void> _prepareSettingsReturn() async {
-    await context.read<SettingsReturnCubit>().prepare(
-      demoMode: context.read<DemoModeCubit>().state,
-    );
+    final demoMode = ref.read(demoModeProvider);
+    await persistSettingsReturnState(demoMode: demoMode);
+    ref.read(settingsReturnPendingProvider.notifier).state = true;
   }
 
   void _consumeSettingsReturn() {
-    unawaited(context.read<SettingsReturnCubit>().consume());
+    ref.read(settingsReturnPendingProvider.notifier).state = false;
+    unawaited(clearSettingsReturnState());
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final locale = context.watch<LocaleCubit>().state;
-    final children = context.watch<ChildrenCubit>().state;
-    final child = children.selectedChild;
+    final locale = ref.watch(localeProvider);
+    final child = ref.watch(selectedChildProvider);
     final languageCode = Localizations.localeOf(context).languageCode;
-    final childrenCount = children.status == ChildrenStatus.loaded
-        ? children.children.length
-        : null;
-    final notifications = context.watch<NotificationPermissionCubit>().state;
-    final notificationStatus = switch (notifications.status) {
-      NotificationPermissionStatus.loaded => Text(
-        notifications.granted!
-            ? l.notificationsEnabled
-            : l.notificationsDisabled,
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: AppColors.gray),
+    final childrenCount = ref.watch(childrenProvider).valueOrNull?.length;
+    final notifications = ref.watch(notificationPermissionProvider);
+    final notificationStatus = notifications.when(
+      data: (enabled) => Text(
+        enabled ? l.notificationsEnabled : l.notificationsDisabled,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppColors.gray,
+            ),
       ),
-      NotificationPermissionStatus.loading => const SizedBox(
+      loading: () => const SizedBox(
         width: 16,
         height: 16,
         child: CircularProgressIndicator(strokeWidth: 2),
       ),
-      NotificationPermissionStatus.error => Text(
+      error: (_, __) => Text(
         l.errorGeneric,
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: AppColors.gray),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppColors.gray,
+            ),
       ),
-    };
+    );
 
     return Scaffold(
       body: Stack(
@@ -146,9 +141,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                                   const SizedBox(width: 8),
                                   Text(
                                     child.firstNameFor(languageCode),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium,
+                                    style:
+                                        Theme.of(context).textTheme.bodyMedium,
                                   ),
                                   const SizedBox(width: 4),
                                   const Icon(LucideIcons.chevronDown, size: 16),
@@ -191,7 +185,9 @@ class _SettingsScreenState extends State<SettingsScreen>
                   padding: const EdgeInsets.only(top: 6, bottom: 12),
                   child: Text(
                     l.settingsPhoneChangeHint,
-                    style: Theme.of(context).textTheme.bodySmall
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
                         ?.copyWith(color: AppColors.gray, fontSize: 12),
                   ),
                 ),
@@ -218,9 +214,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                       trailing: notificationStatus,
                       showChevron: true,
                       onTap: () async {
-                        final service = context.read<PermissionsService>();
-                        final permissionCubit =
-                            context.read<NotificationPermissionCubit>();
+                        final service = ref.read(permissionsProvider);
                         if (await service.notificationsGranted()) {
                           await _prepareSettingsReturn();
                           if (!await service.openSettings()) {
@@ -232,8 +226,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                             _consumeSettingsReturn();
                           }
                         }
-                        if (!mounted) return;
-                        await permissionCubit.refresh();
+                        ref.invalidate(notificationPermissionProvider);
                       },
                     ),
                   ],
@@ -267,7 +260,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                       icon: LucideIcons.logOut,
                       title: l.logOut,
                       destructive: true,
-                      onTap: () => context.read<AuthCubit>().logout(),
+                      onTap: () =>
+                          ref.read(authControllerProvider.notifier).logout(),
                     ),
                   ],
                 ),
@@ -275,7 +269,9 @@ class _SettingsScreenState extends State<SettingsScreen>
                 Text(
                   l.appVersion('1.0'),
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
                       ?.copyWith(color: AppColors.gray),
                 ),
               ],
@@ -286,7 +282,10 @@ class _SettingsScreenState extends State<SettingsScreen>
     );
   }
 
-  Future<void> _showLanguagePicker(BuildContext context, Locale locale) {
+  Future<void> _showLanguagePicker(
+    BuildContext context,
+    Locale locale,
+  ) {
     final l = AppLocalizations.of(context);
     return showModalBottomSheet<void>(
       context: context,
@@ -300,7 +299,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   ? const Icon(LucideIcons.check, color: AppColors.sage)
                   : null,
               onTap: () {
-                context.read<LocaleCubit>().setLocale(const Locale('ar'));
+                ref.read(localeProvider.notifier).set(const Locale('ar'));
                 Navigator.pop(context);
               },
             ),
@@ -310,7 +309,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   ? const Icon(LucideIcons.check, color: AppColors.sage)
                   : null,
               onTap: () {
-                context.read<LocaleCubit>().setLocale(const Locale('fr'));
+                ref.read(localeProvider.notifier).set(const Locale('fr'));
                 Navigator.pop(context);
               },
             ),
@@ -328,23 +327,23 @@ class _SettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: AppColors.line),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var index = 0; index < rows.length; index++) ...[
-          rows[index],
-          if (index < rows.length - 1)
-            const Divider(height: 1, thickness: 1, color: AppColors.line),
-        ],
-      ],
-    ),
-  );
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: AppColors.line),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var index = 0; index < rows.length; index++) ...[
+              rows[index],
+              if (index < rows.length - 1)
+                const Divider(height: 1, thickness: 1, color: AppColors.line),
+            ],
+          ],
+        ),
+      );
 }
 
 class _SettingsRow extends StatelessWidget {
@@ -385,11 +384,14 @@ class _SettingsRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: destructive ? AppColors.red : AppColors.ink,
-                    ),
+                          color: destructive ? AppColors.red : AppColors.ink,
+                        ),
                   ),
                 ),
-                if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+                if (trailing != null) ...[
+                  const SizedBox(width: 8),
+                  trailing!,
+                ],
                 if (showChevron) ...[
                   const SizedBox(width: 12),
                   Icon(
@@ -417,8 +419,8 @@ class _BackgroundCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-  );
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      );
 }

@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 /// Only what the MVP needs. The specification stores no photos and uses no location,
@@ -9,3 +10,10 @@ class PermissionsService {
       (await Permission.notification.request()).isGranted;
   Future<bool> openSettings() => openAppSettings();
 }
+
+final permissionsProvider =
+    Provider<PermissionsService>((_) => PermissionsService());
+
+final notificationPermissionProvider = FutureProvider.autoDispose<bool>((ref) {
+  return ref.watch(permissionsProvider).notificationsGranted();
+});

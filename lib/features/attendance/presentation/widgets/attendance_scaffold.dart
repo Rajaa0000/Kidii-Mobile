@@ -1,9 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
-import 'package:kidiimobile/core/widgets/initials_avatar.dart';
-import 'package:kidiimobile/features/children/data/models/child.dart';
-import 'package:kidiimobile/features/children/logic/children_cubit.dart';
 
 //bottom
 // ───────────────────────── Colors ─────────────────────────
@@ -147,7 +142,6 @@ class _PresenceScreenState extends State<PresenceScreen> {
   @override
   Widget build(BuildContext context) {
     final selected = records.first;
-    final child = context.watch<ChildrenCubit>().state.selectedChild;
     return Directionality(
       textDirection: lang == Lang.ar ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
@@ -167,7 +161,7 @@ class _PresenceScreenState extends State<PresenceScreen> {
             SafeArea(
               child: Column(
                 children: [
-                  _header(context, child),
+                  _header(context),
                   Expanded(
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(14, 6, 14, 16),
@@ -199,29 +193,7 @@ class _PresenceScreenState extends State<PresenceScreen> {
   );
 
   // ── Header ──
-  Widget _header(BuildContext context, Child? child) {
-    final languageCode = lang == Lang.ar ? 'ar' : 'fr';
-    final firstName = child?.firstNameFor(languageCode) ?? s('child');
-    final avatar = child == null
-        ? CircleAvatar(
-            key: const ValueKey('presence-child-avatar'),
-            radius: 15,
-            backgroundColor: C.avatar,
-            child: Text(
-              s('initials'),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          )
-        : InitialsAvatar(
-            key: const ValueKey('presence-child-avatar'),
-            name: child.fullNameFor(languageCode),
-            colorSeed: child.fullName,
-            size: 30,
-          );
+  Widget _header(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
       child: Row(
@@ -239,42 +211,41 @@ class _PresenceScreenState extends State<PresenceScreen> {
             ),
           ),
           const Spacer(),
-          Material(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-            child: InkWell(
-              key: const ValueKey('presence-child-picker'),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white,
               borderRadius: BorderRadius.circular(22),
-              onTap: () => context.go('/children', extra: '/home/attendance'),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x14000000), blurRadius: 6),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    avatar,
-                    const SizedBox(width: 8),
-                    Text(
-                      firstName,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: C.ink,
-                      ),
+              boxShadow: const [
+                BoxShadow(color: Color(0x14000000), blurRadius: 6),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircleAvatar(
+                  radius: 15,
+                  backgroundColor: C.avatar,
+                  child: Text(
+                    s('initials'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.keyboard_arrow_down,
-                      size: 18,
-                      color: C.muted,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                Text(
+                  s('child'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: C.ink,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.keyboard_arrow_down, size: 18, color: C.muted),
+              ],
             ),
           ),
         ],

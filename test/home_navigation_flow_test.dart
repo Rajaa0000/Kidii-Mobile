@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
+import 'package:kidiimobile/core/router/app_router.dart';
 import 'package:kidiimobile/core/theme/app_colors.dart';
-import 'package:kidiimobile/features/auth/logic/auth_cubit.dart';
-
-import 'helpers/test_cubit_dependencies.dart';
+import 'package:kidiimobile/features/auth/application/providers/auth_providers.dart';
 
 void main() {
-  testWidgets('demo opens child picker and selected child opens French home', (
-    tester,
-  ) async {
+  testWidgets('demo opens child picker and selected child opens French home',
+      (tester) async {
     await _openDemo(tester, const Locale('fr'));
 
     expect(find.text('Qui souhaitez-vous voir ?'), findsOneWidget);
@@ -24,8 +23,7 @@ void main() {
     expect(find.text('Absent'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
-        (widget) => widget is SizedBox && widget.height == 78,
-      ),
+          (widget) => widget is SizedBox && widget.height == 78),
       findsNWidgets(3),
     );
     for (final id in ['demo-amine', 'demo-lina', 'demo-yacine']) {
@@ -59,9 +57,8 @@ void main() {
     expect(find.text('à 08:15'), findsNothing);
   });
 
-  testWidgets('Arabic child picker and home tiles do not overflow', (
-    tester,
-  ) async {
+  testWidgets('Arabic child picker and home tiles do not overflow',
+      (tester) async {
     await _openDemo(tester, const Locale('ar'));
 
     expect(find.text('من تريد أن تشاهد؟'), findsOneWidget);
@@ -102,27 +99,31 @@ Future<void> _openDemo(WidgetTester tester, Locale locale) async {
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
-  final dependencies = TestCubitDependencies(
-    locale: locale,
-    authStatus: AuthStatus.signedOut,
+  final container = ProviderContainer(
+    overrides: [
+      authControllerProvider.overrideWith(_SignedOutAuthController.new),
+    ],
   );
-  addTearDown(dependencies.close);
+  addTearDown(container.dispose);
 
   await tester.pumpWidget(
-    dependencies.wrap(
-      MaterialApp.router(
-        locale: locale,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        theme: ThemeData(
-          useMaterial3: true,
-          scaffoldBackgroundColor: AppColors.cream,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: AppColors.sage,
-            primary: AppColors.sage,
+    UncontrolledProviderScope(
+      container: container,
+      child: Consumer(
+        builder: (context, ref, _) => MaterialApp.router(
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          theme: ThemeData(
+            useMaterial3: true,
+            scaffoldBackgroundColor: AppColors.cream,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: AppColors.sage,
+              primary: AppColors.sage,
+            ),
           ),
+          routerConfig: ref.watch(routerProvider),
         ),
-        routerConfig: dependencies.router,
       ),
     ),
   );
@@ -134,4 +135,9 @@ Future<void> _openDemo(WidgetTester tester, Locale locale) async {
   expect(find.text(demoButton), findsOneWidget);
   await tester.tap(find.text(demoButton));
   await tester.pumpAndSettle();
+}
+
+class _SignedOutAuthController extends AuthController {
+  @override
+  AuthStatus build() => AuthStatus.signedOut;
 }

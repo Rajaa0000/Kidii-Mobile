@@ -1,69 +1,91 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kidiimobile/core/config/demo_mode.dart';
 import 'package:kidiimobile/core/constants/storage_keys.dart';
+import 'package:kidiimobile/core/device/permissions_service.dart';
 import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
+import 'package:kidiimobile/core/l10n/locale_controller.dart';
+import 'package:kidiimobile/core/router/app_router.dart';
+import 'package:kidiimobile/core/storage/settings_return_state.dart';
+import 'package:kidiimobile/core/storage/token_storage.dart';
 import 'package:kidiimobile/core/theme/app_colors.dart';
-import 'package:kidiimobile/features/auth/logic/auth_cubit.dart';
+import 'package:kidiimobile/features/auth/application/providers/auth_providers.dart';
+import 'package:kidiimobile/features/children/application/providers/children_providers.dart';
 import 'package:kidiimobile/features/children/data/models/child.dart';
 import 'package:kidiimobile/features/settings/presentation/screens/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'helpers/test_cubit_dependencies.dart';
-
 void main() {
-  testWidgets('a restored demo session returns directly to settings', (
-    tester,
-  ) async {
+  testWidgets('a restored demo session returns directly to settings',
+      (tester) async {
     SharedPreferences.setMockInitialValues({
       StorageKeys.settingsReturnPending: true,
       StorageKeys.settingsReturnDemoMode: true,
     });
 
-    final dependencies = TestCubitDependencies(
-      locale: const Locale('fr'),
-      demoMode: true,
-      authStatus: AuthStatus.unknown,
-      children: const [
-        Child(
-          id: 'demo-child',
-          firstName: 'Amine',
-          lastName: 'Benali',
-          className: 'Classe Soleil',
+    final container = ProviderContainer(
+      overrides: [
+        settingsReturnPendingProvider.overrideWith((ref) => true),
+        demoModeProvider.overrideWith((ref) => true),
+        localeProvider.overrideWith(_FrenchLocaleController.new),
+        tokenStorageProvider.overrideWith(
+          (ref) => _NoAccessTokenStorage(),
         ),
+        childrenProvider.overrideWith(
+          (ref) async => const [
+            Child(
+              id: 'demo-child',
+              firstName: 'Amine',
+              lastName: 'Benali',
+              className: 'Classe Soleil',
+            ),
+          ],
+        ),
+        notificationPermissionProvider.overrideWith((ref) async => true),
       ],
     );
-    addTearDown(dependencies.close);
-    await dependencies.settingsReturnCubit.prepare(demoMode: true);
-    unawaited(dependencies.authCubit.restoreSession());
+    addTearDown(container.dispose);
 
     await tester.pumpWidget(
-      dependencies.wrap(
-        MaterialApp.router(
-          locale: const Locale('fr'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          theme: ThemeData(
-            useMaterial3: true,
-            scaffoldBackgroundColor: AppColors.cream,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: AppColors.sage,
-              primary: AppColors.sage,
+      UncontrolledProviderScope(
+        container: container,
+        child: Consumer(
+          builder: (context, ref, _) => MaterialApp.router(
+            locale: const Locale('fr'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            theme: ThemeData(
+              useMaterial3: true,
+              scaffoldBackgroundColor: AppColors.cream,
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: AppColors.sage,
+                primary: AppColors.sage,
+              ),
             ),
+            routerConfig: ref.watch(routerProvider),
           ),
-          routerConfig: dependencies.router,
         ),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(dependencies.authCubit.state, AuthStatus.signedIn);
-    expect(dependencies.settingsReturnCubit.state, isFalse);
+    expect(container.read(authControllerProvider), AuthStatus.signedIn);
+    expect(container.read(settingsReturnPendingProvider), isFalse);
 
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getBool(StorageKeys.settingsReturnPending), isNull);
     expect(tester.takeException(), isNull);
   });
+}
+
+class _FrenchLocaleController extends LocaleController {
+  @override
+  Locale build() => const Locale('fr');
+}
+
+class _NoAccessTokenStorage extends TokenStorage {
+  @override
+  Future<String?> readAccess() async => null;
 }
