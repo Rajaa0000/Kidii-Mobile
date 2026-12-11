@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
 import 'package:kidiimobile/core/theme/app_colors.dart';
@@ -7,19 +7,19 @@ import 'package:kidiimobile/core/widgets/app_card.dart';
 import 'package:kidiimobile/core/widgets/initials_avatar.dart';
 import 'package:kidiimobile/core/widgets/primary_button.dart';
 import 'package:kidiimobile/core/widgets/state_views.dart';
-import 'package:kidiimobile/features/children/logic/children_cubit.dart';
+import 'package:kidiimobile/features/children/application/providers/children_providers.dart';
 import 'package:kidiimobile/features/children/data/models/child.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final children = context.watch<ChildrenCubit>().state;
-    final child = children.selectedChild;
+    final children = ref.watch(childrenProvider);
+    final child = ref.watch(selectedChildProvider);
     final languageCode = Localizations.localeOf(context).languageCode;
     final tiles = [
       (
@@ -27,28 +27,28 @@ class HomeScreen extends StatelessWidget {
         l.attendanceSummary,
         LucideIcons.calendarCheck,
         AppColors.greenBg,
-        '/home/attendance',
+        '/home/attendance'
       ),
       (
         l.meals,
         l.mealDetails,
         LucideIcons.utensils,
         AppColors.amberBg,
-        '/home/meals',
+        '/home/meals'
       ),
       (
         l.timetable,
         l.nextActivity,
         LucideIcons.calendarDays,
         AppColors.blueBg,
-        '/home/timetable',
+        '/home/timetable'
       ),
       (
         l.foodRestrictions,
         l.restrictionDetails,
         LucideIcons.shieldAlert,
         AppColors.redBg,
-        '/home/food-restrictions',
+        '/home/food-restrictions'
       ),
     ];
 
@@ -67,7 +67,7 @@ class HomeScreen extends StatelessWidget {
           ),
           SafeArea(
             child: RefreshIndicator(
-              onRefresh: () => context.read<ChildrenCubit>().load(force: true),
+              onRefresh: () async => ref.refresh(childrenProvider.future),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
@@ -91,20 +91,15 @@ class HomeScreen extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     InitialsAvatar(
-                                      name: child.fullNameFor(languageCode),
-                                      size: 32,
-                                      colorSeed: child.fullName,
-                                    ),
+                                        name: child.fullNameFor(languageCode),
+                                        size: 32,
+                                        colorSeed: child.fullName),
                                     const SizedBox(width: 8),
-                                    Text(
-                                      child.firstNameFor(languageCode),
-                                      style: textTheme.bodyMedium,
-                                    ),
+                                    Text(child.firstNameFor(languageCode),
+                                        style: textTheme.bodyMedium),
                                     const SizedBox(width: 4),
-                                    const Icon(
-                                      LucideIcons.chevronDown,
-                                      size: 16,
-                                    ),
+                                    const Icon(LucideIcons.chevronDown,
+                                        size: 16),
                                     const SizedBox(width: 4),
                                   ],
                                 ),
@@ -128,33 +123,31 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  switch (children.status) {
-                    ChildrenStatus.initial ||
-                    ChildrenStatus.loading => const SizedBox(
+                  children.when(
+                    loading: () => const SizedBox(
                       height: 178,
                       child: Center(child: CircularProgressIndicator()),
                     ),
-                    ChildrenStatus.error => ErrorCard(
-                      error: children.error!,
-                      onRetry: () =>
-                          context.read<ChildrenCubit>().load(force: true),
+                    error: (error, _) => ErrorCard(
+                      error: error,
+                      onRetry: () => ref.invalidate(childrenProvider),
                     ),
-                    ChildrenStatus.loaded => _AttendanceCard(
+                    data: (_) => _AttendanceCard(
                       date: l.homeDate,
                       status: child?.attendanceStatus,
                     ),
-                  },
+                  ),
                   const SizedBox(height: 16),
                   GridView(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          mainAxisExtent: 116,
-                        ),
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      mainAxisExtent: 116,
+                    ),
                     children: [
                       for (final (label, subtitle, icon, color, route) in tiles)
                         AppCard(
@@ -166,11 +159,8 @@ class HomeScreen extends StatelessWidget {
                               CircleAvatar(
                                 radius: 15,
                                 backgroundColor: color,
-                                child: Icon(
-                                  icon,
-                                  color: AppColors.ink,
-                                  size: 16,
-                                ),
+                                child:
+                                    Icon(icon, color: AppColors.ink, size: 16),
                               ),
                               const Spacer(),
                               Text(
@@ -184,9 +174,8 @@ class HomeScreen extends StatelessWidget {
                                 subtitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: AppColors.gray,
-                                ),
+                                style: textTheme.bodySmall
+                                    ?.copyWith(color: AppColors.gray),
                               ),
                             ],
                           ),
@@ -219,7 +208,10 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _AttendanceCard extends StatelessWidget {
-  const _AttendanceCard({required this.date, required this.status});
+  const _AttendanceCard({
+    required this.date,
+    required this.status,
+  });
 
   final String date;
   final ChildAttendanceStatus? status;
@@ -236,13 +228,10 @@ class _AttendanceCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       child: Column(
         children: [
-          Text(
-            date,
-            textAlign: TextAlign.center,
-            style: textTheme.bodyMedium?.copyWith(
-              color: presentation.foreground,
-            ),
-          ),
+          Text(date,
+              textAlign: TextAlign.center,
+              style: textTheme.bodyMedium
+                  ?.copyWith(color: presentation.foreground)),
           const SizedBox(height: 8),
           Container(
             width: 48,
@@ -251,27 +240,20 @@ class _AttendanceCard extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: presentation.foreground, width: 2.5),
             ),
-            child: Icon(
-              presentation.icon,
-              color: presentation.foreground,
-              size: 25,
-            ),
+            child: Icon(presentation.icon,
+                color: presentation.foreground, size: 25),
           ),
           const SizedBox(height: 4),
-          Text(
-            presentation.title,
-            textAlign: TextAlign.center,
-            style: textTheme.titleLarge?.copyWith(
-              color: presentation.foreground,
-            ),
-          ),
+          Text(presentation.title,
+              textAlign: TextAlign.center,
+              style: textTheme.titleLarge
+                  ?.copyWith(color: presentation.foreground)),
           if (presentation.message != null)
             Text(
               presentation.message!,
               textAlign: TextAlign.center,
-              style: textTheme.bodyMedium?.copyWith(
-                color: presentation.foreground,
-              ),
+              style: textTheme.bodyMedium
+                  ?.copyWith(color: presentation.foreground),
             ),
         ],
       ),
@@ -284,38 +266,40 @@ class _AttendanceCard extends StatelessWidget {
   String? message,
   Color background,
   Color foreground,
-  IconData icon,
-})
-_attendancePresentation(AppLocalizations l, ChildAttendanceStatus? status) {
+  IconData icon
+}) _attendancePresentation(
+  AppLocalizations l,
+  ChildAttendanceStatus? status,
+) {
   return switch (status) {
     ChildAttendanceStatus.present => (
-      title: l.childStatusPresent,
-      message: l.arrivalTime,
-      background: AppColors.greenBg,
-      foreground: AppColors.green,
-      icon: LucideIcons.checkCircle,
-    ),
+        title: l.childStatusPresent,
+        message: l.arrivalTime,
+        background: AppColors.greenBg,
+        foreground: AppColors.green,
+        icon: LucideIcons.checkCircle,
+      ),
     ChildAttendanceStatus.notArrived => (
-      title: l.childStatusNotArrived,
-      message: null,
-      background: AppColors.mutedBg,
-      foreground: AppColors.gray,
-      icon: LucideIcons.clock3,
-    ),
+        title: l.childStatusNotArrived,
+        message: null,
+        background: AppColors.mutedBg,
+        foreground: AppColors.gray,
+        icon: LucideIcons.clock3,
+      ),
     ChildAttendanceStatus.absent => (
-      title: l.childStatusAbsent,
-      message: null,
-      background: AppColors.redBg,
-      foreground: AppColors.red,
-      icon: LucideIcons.xCircle,
-    ),
+        title: l.childStatusAbsent,
+        message: null,
+        background: AppColors.redBg,
+        foreground: AppColors.red,
+        icon: LucideIcons.xCircle,
+      ),
     null => (
-      title: l.attendanceUnavailable,
-      message: null,
-      background: AppColors.mutedBg,
-      foreground: AppColors.gray,
-      icon: LucideIcons.clock3,
-    ),
+        title: l.attendanceUnavailable,
+        message: null,
+        background: AppColors.mutedBg,
+        foreground: AppColors.gray,
+        icon: LucideIcons.clock3,
+      ),
   };
 }
 
@@ -327,8 +311,8 @@ class _BackgroundCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-  );
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      );
 }

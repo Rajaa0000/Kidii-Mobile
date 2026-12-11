@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kidiimobile/core/config/demo_mode.dart';
 import 'package:kidiimobile/core/device/permissions_service.dart';
 import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
+import 'package:kidiimobile/core/l10n/locale_controller.dart';
 import 'package:kidiimobile/core/theme/app_colors.dart';
+import 'package:kidiimobile/features/alerts/application/providers/alerts_providers.dart';
 import 'package:kidiimobile/features/alerts/presentation/screens/alerts_screen.dart';
+import 'package:kidiimobile/features/children/application/providers/children_providers.dart';
 import 'package:kidiimobile/features/children/data/models/child.dart';
 
-import 'helpers/test_cubit_dependencies.dart';
-
 void main() {
-  testWidgets('French alerts are grouped and mark-all clears unread styling', (
-    tester,
-  ) async {
+  testWidgets('French alerts are grouped and mark-all clears unread styling',
+      (tester) async {
     final container = await _pumpAlerts(tester, const Locale('fr'));
 
     expect(find.text('Alertes'), findsOneWidget);
@@ -37,23 +39,22 @@ void main() {
     );
     expect((row.decoration! as BoxDecoration).color, Colors.white);
 
-    expect(container.alertsCubit.state.unreadCount('demo-child'), 0);
-    expect(container.alertsCubit.state.unreadCount('demo-yacine'), 2);
+    expect(container.read(unreadAlertsCountProvider('demo-child')), 0);
+    expect(container.read(unreadAlertsCountProvider('demo-yacine')), 2);
 
-    container.childrenCubit.selectChild('demo-yacine');
+    container.read(selectedChildIdProvider.notifier).state = 'demo-yacine';
     await tester.pumpAndSettle();
     expect(find.text('Yacine est arrivé à 08:15'), findsOneWidget);
     expect(find.text('Tout marquer comme lu'), findsOneWidget);
 
     await tester.tap(find.text('Tout marquer comme lu'));
     await tester.pumpAndSettle();
-    expect(container.alertsCubit.state.unreadCount('demo-yacine'), 0);
+    expect(container.read(unreadAlertsCountProvider('demo-yacine')), 0);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Arabic alerts use localized copy and render without overflow', (
-    tester,
-  ) async {
+  testWidgets('Arabic alerts use localized copy and render without overflow',
+      (tester) async {
     await _pumpAlerts(tester, const Locale('ar'));
 
     expect(find.text('التنبيهات'), findsOneWidget);
@@ -69,7 +70,7 @@ void main() {
   });
 }
 
-Future<TestCubitDependencies> _pumpAlerts(
+Future<ProviderContainer> _pumpAlerts(
   WidgetTester tester,
   Locale locale,
 ) async {
@@ -78,34 +79,43 @@ Future<TestCubitDependencies> _pumpAlerts(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
-  final dependencies = TestCubitDependencies(
-    locale: locale,
-    demoMode: true,
-    permissions: _GrantedPermissionsService(),
-    children: const [
-      Child(
-        id: 'demo-child',
-        firstName: 'Amine',
-        lastName: 'Benali',
-        firstNameAr: 'أمين',
-        lastNameAr: 'بن علي',
-        className: 'Classe Soleil',
+  final container = ProviderContainer(
+    overrides: [
+      demoModeProvider.overrideWith((ref) => true),
+      localeProvider.overrideWith(() => _TestLocaleController(locale)),
+      childrenProvider.overrideWith(
+        (ref) async => const [
+          Child(
+            id: 'demo-child',
+            firstName: 'Amine',
+            lastName: 'Benali',
+            firstNameAr: 'أمين',
+            lastNameAr: 'بن علي',
+            className: 'Classe Soleil',
+          ),
+          Child(
+            id: 'demo-yacine',
+            firstName: 'Yacine',
+            lastName: 'Benali',
+            firstNameAr: 'ياسين',
+            lastNameAr: 'بن علي',
+            className: 'Classe Lune',
+          ),
+        ],
       ),
-      Child(
-        id: 'demo-yacine',
-        firstName: 'Yacine',
-        lastName: 'Benali',
-        firstNameAr: 'ياسين',
-        lastNameAr: 'بن علي',
-        className: 'Classe Lune',
-      ),
+      notificationPermissionProvider.overrideWith((ref) async => true),
     ],
   );
-  addTearDown(dependencies.close);
+  addTearDown(container.dispose);
 
-  await tester.pumpWidget(dependencies.wrap(_AlertsApp(locale: locale)));
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: _AlertsApp(locale: locale),
+    ),
+  );
   await tester.pumpAndSettle();
-  return dependencies;
+  return container;
 }
 
 class _AlertsApp extends StatelessWidget {
@@ -115,22 +125,26 @@ class _AlertsApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    locale: locale,
-    supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    theme: ThemeData(
-      useMaterial3: true,
-      scaffoldBackgroundColor: AppColors.cream,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: AppColors.sage,
-        primary: AppColors.sage,
-      ),
-    ),
-    home: const AlertsScreen(),
-  );
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: ThemeData(
+          useMaterial3: true,
+          scaffoldBackgroundColor: AppColors.cream,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: AppColors.sage,
+            primary: AppColors.sage,
+          ),
+        ),
+        home: const AlertsScreen(),
+      );
 }
 
-class _GrantedPermissionsService extends PermissionsService {
+class _TestLocaleController extends LocaleController {
+  _TestLocaleController(this.initialLocale);
+
+  final Locale initialLocale;
+
   @override
-  Future<bool> notificationsGranted() async => true;
+  Locale build() => initialLocale;
 }

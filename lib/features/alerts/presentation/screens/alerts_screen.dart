@@ -1,32 +1,29 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:kidiimobile/core/config/demo_mode_cubit.dart';
-import 'package:kidiimobile/core/device/notification_permission_cubit.dart';
+import 'package:kidiimobile/core/config/demo_mode.dart';
 import 'package:kidiimobile/core/device/permissions_service.dart';
 import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
 import 'package:kidiimobile/core/theme/app_colors.dart';
 import 'package:kidiimobile/core/widgets/initials_avatar.dart';
-import 'package:kidiimobile/features/alerts/logic/alerts_cubit.dart';
-import 'package:kidiimobile/features/children/logic/children_cubit.dart';
+import 'package:kidiimobile/features/alerts/application/providers/alerts_providers.dart';
+import 'package:kidiimobile/features/children/application/providers/children_providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-class AlertsScreen extends StatelessWidget {
+class AlertsScreen extends ConsumerWidget {
   const AlertsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final child = context.watch<ChildrenCubit>().state.selectedChild;
-    final alerts = context.watch<AlertsCubit>().state;
-    final demoMode = context.watch<DemoModeCubit>().state;
-    final unreadCount = child == null ? 0 : alerts.unreadCount(child.id);
-    final permissionState = context.watch<NotificationPermissionCubit>().state;
+    final child = ref.watch(selectedChildProvider);
+    final demoMode = ref.watch(demoModeProvider);
+    final unreadCount =
+        child == null ? 0 : ref.watch(unreadAlertsCountProvider(child.id));
     final granted =
-        permissionState.status != NotificationPermissionStatus.loaded ||
-        permissionState.granted!;
+        ref.watch(notificationPermissionProvider).valueOrNull ?? true;
     final languageCode = Localizations.localeOf(context).languageCode;
-    final entries = demoMode && child != null
+    final alerts = demoMode && child != null
         ? _demoAlerts(l, child.firstNameFor(languageCode))
         : const <_AlertEntry>[];
 
@@ -117,16 +114,19 @@ class AlertsScreen extends StatelessWidget {
                         ),
                         onPressed: () {
                           if (child != null) {
-                            context.read<AlertsCubit>().markAllRead(child.id);
+                            ref
+                                .read(unreadAlertsCountProvider(child.id)
+                                    .notifier)
+                                .state = 0;
                           }
                         },
                         child: Text(
                           l.alertsMarkAllRead,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: AppColors.sage,
-                                fontWeight: FontWeight.w700,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: AppColors.sage,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                         ),
                       ),
                     ),
@@ -136,35 +136,38 @@ class AlertsScreen extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                     child: _NotificationsPermissionCard(
                       onEnable: () async {
-                        final service = context.read<PermissionsService>();
-                        final permissionCubit =
-                            context.read<NotificationPermissionCubit>();
-                        if (!await permissionCubit.requestNotifications()) {
+                        final service = ref.read(permissionsProvider);
+                        if (!await service.requestNotifications()) {
                           await service.openSettings();
                         }
-                        if (!context.mounted) return;
-                        await permissionCubit.refresh();
+                        ref.invalidate(notificationPermissionProvider);
                       },
                     ),
                   ),
-                if (entries.isEmpty)
+                if (alerts.isEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 28, 16, 0),
                     child: Text(
                       l.alertsEmpty,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyMedium
                           ?.copyWith(color: AppColors.gray),
                     ),
                   )
                 else ...[
                   _AlertSectionTitle(title: l.alertsToday),
-                  _AlertRow(alert: entries[0], l: l, unread: unreadCount > 0),
+                  _AlertRow(
+                    alert: alerts[0],
+                    l: l,
+                    unread: unreadCount > 0,
+                  ),
                   _AlertSectionTitle(title: l.alertsYesterday),
-                  _AlertRow(alert: entries[1], l: l),
-                  _AlertRow(alert: entries[2], l: l),
+                  _AlertRow(alert: alerts[1], l: l),
+                  _AlertRow(alert: alerts[2], l: l),
                   _AlertSectionTitle(title: l.alertsEarlier),
-                  _AlertRow(alert: entries[3], l: l),
+                  _AlertRow(alert: alerts[3], l: l),
                 ],
               ],
             ),
@@ -207,23 +210,29 @@ class _AlertSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 32,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Text(
-          title,
-          style: Theme.of(context).textTheme.labelLarge
-              ?.copyWith(color: AppColors.gray, fontWeight: FontWeight.w700),
+        height: 32,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: AppColors.gray,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 class _AlertRow extends StatelessWidget {
-  const _AlertRow({required this.alert, required this.l, this.unread = false});
+  const _AlertRow({
+    required this.alert,
+    required this.l,
+    this.unread = false,
+  });
 
   final _AlertEntry alert;
   final AppLocalizations l;
@@ -236,7 +245,9 @@ class _AlertRow extends StatelessWidget {
       key: ValueKey('alert-row-${alert.id}'),
       decoration: BoxDecoration(
         color: unread ? const Color(0xFFF0F6FF) : Colors.white,
-        border: const Border(bottom: BorderSide(color: AppColors.line)),
+        border: const Border(
+          bottom: BorderSide(color: AppColors.line),
+        ),
       ),
       constraints: const BoxConstraints(minHeight: 72),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -272,8 +283,10 @@ class _AlertRow extends StatelessWidget {
           Text(
             alert.timeLabel(l),
             textDirection: TextDirection.ltr,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: AppColors.gray, fontSize: 12),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.gray,
+                  fontSize: 12,
+                ),
           ),
           if (unread) ...[
             const SizedBox(width: 6),
@@ -299,10 +312,10 @@ class _BackgroundCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-  );
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      );
 }
 
 enum _AlertKind { arrival, pickup, absent }
@@ -329,54 +342,56 @@ class _AlertEntry {
 }
 
 List<_AlertEntry> _demoAlerts(AppLocalizations l, String childName) => [
-  _AlertEntry(
-    id: 'arrival',
-    kind: _AlertKind.arrival,
-    time: '08:15',
-    timeType: _AlertTime.exact,
-    title: (l) => l.alertArrival(childName, '08:15'),
-  ),
-  _AlertEntry(
-    id: 'pickup-fatima',
-    kind: _AlertKind.pickup,
-    time: '16:30',
-    timeType: _AlertTime.exact,
-    title: (l) => l.alertPickupFatima(childName, '16:30'),
-  ),
-  _AlertEntry(
-    id: 'pickup-karim',
-    kind: _AlertKind.pickup,
-    time: '16:30',
-    timeType: _AlertTime.exact,
-    title: (l) => l.alertPickupKarim(childName, '16:30'),
-  ),
-  _AlertEntry(
-    id: 'absent',
-    kind: _AlertKind.absent,
-    time: '',
-    timeType: _AlertTime.monday,
-    title: (l) => l.alertMarkedAbsent(childName),
-  ),
-];
+      _AlertEntry(
+        id: 'arrival',
+        kind: _AlertKind.arrival,
+        time: '08:15',
+        timeType: _AlertTime.exact,
+        title: (l) => l.alertArrival(childName, '08:15'),
+      ),
+      _AlertEntry(
+        id: 'pickup-fatima',
+        kind: _AlertKind.pickup,
+        time: '16:30',
+        timeType: _AlertTime.exact,
+        title: (l) => l.alertPickupFatima(childName, '16:30'),
+      ),
+      _AlertEntry(
+        id: 'pickup-karim',
+        kind: _AlertKind.pickup,
+        time: '16:30',
+        timeType: _AlertTime.exact,
+        title: (l) => l.alertPickupKarim(childName, '16:30'),
+      ),
+      _AlertEntry(
+        id: 'absent',
+        kind: _AlertKind.absent,
+        time: '',
+        timeType: _AlertTime.monday,
+        title: (l) => l.alertMarkedAbsent(childName),
+      ),
+    ];
 
-({Color background, Color foreground, IconData icon}) _alertPresentation(
-  _AlertKind kind,
-) {
+({
+  Color background,
+  Color foreground,
+  IconData icon,
+}) _alertPresentation(_AlertKind kind) {
   return switch (kind) {
     _AlertKind.arrival => (
-      background: AppColors.greenBg,
-      foreground: AppColors.green,
-      icon: LucideIcons.checkCircle,
-    ),
+        background: AppColors.greenBg,
+        foreground: AppColors.green,
+        icon: LucideIcons.checkCircle,
+      ),
     _AlertKind.pickup => (
-      background: AppColors.blueBg,
-      foreground: AppColors.blue,
-      icon: LucideIcons.logOut,
-    ),
+        background: AppColors.blueBg,
+        foreground: AppColors.blue,
+        icon: LucideIcons.logOut,
+      ),
     _AlertKind.absent => (
-      background: AppColors.redBg,
-      foreground: AppColors.red,
-      icon: LucideIcons.xCircle,
-    ),
+        background: AppColors.redBg,
+        foreground: AppColors.red,
+        icon: LucideIcons.xCircle,
+      ),
   };
 }

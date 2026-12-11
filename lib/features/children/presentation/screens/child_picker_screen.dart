@@ -1,41 +1,23 @@
 import 'package:flutter/material.dart';
-
-import 'dart:async';
-
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
 import 'package:kidiimobile/core/theme/app_colors.dart';
 import 'package:kidiimobile/core/widgets/initials_avatar.dart';
 import 'package:kidiimobile/core/widgets/state_views.dart';
-import 'package:kidiimobile/features/children/logic/children_cubit.dart';
+import 'package:kidiimobile/features/children/application/providers/children_providers.dart';
 import 'package:kidiimobile/features/children/data/models/child.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-class ChildPickerScreen extends StatefulWidget {
-  const ChildPickerScreen({super.key, this.returnLocation});
-
-  final String? returnLocation;
+class ChildPickerScreen extends ConsumerWidget {
+  const ChildPickerScreen({super.key});
 
   @override
-  State<ChildPickerScreen> createState() => _ChildPickerScreenState();
-}
-
-class _ChildPickerScreenState extends State<ChildPickerScreen> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(context.read<ChildrenCubit>().load());
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final languageCode = Localizations.localeOf(context).languageCode;
-    final children = context.watch<ChildrenCubit>().state;
-    final selectedId = children.selectedChildId;
+    final selectedId = ref.watch(selectedChildIdProvider);
+    final children = ref.watch(childrenProvider);
 
     return Scaffold(
       body: Stack(
@@ -51,49 +33,48 @@ class _ChildPickerScreenState extends State<ChildPickerScreen> {
             child: _PickerDecoration(size: 380, color: Color(0x44F6B9A2)),
           ),
           SafeArea(
-            child: switch (children.status) {
-              ChildrenStatus.initial || ChildrenStatus.loading => const Center(
-                child: CircularProgressIndicator(),
-              ),
-              ChildrenStatus.error => Padding(
+            child: children.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => Padding(
                 padding: const EdgeInsets.all(24),
                 child: ErrorCard(
-                  error: children.error!,
-                  onRetry: () =>
-                      context.read<ChildrenCubit>().load(force: true),
+                  error: error,
+                  onRetry: () => ref.invalidate(childrenProvider),
                 ),
               ),
-              ChildrenStatus.loaded => ListView(
+              data: (list) => ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 2),
                     child: Text(
                       l.chooseChildTitle,
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontSize: 20, fontWeight: FontWeight.w700),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                          ),
                     ),
                   ),
                   const SizedBox(height: 16),
-                  for (final child in children.children) ...[
+                  for (final child in list) ...[
                     _ChildCard(
                       child: child,
                       languageCode: languageCode,
-                      selected:
-                          child.id == selectedId ||
+                      selected: child.id == selectedId ||
                           (selectedId == null &&
-                              children.children.isNotEmpty &&
-                              child.id == children.children.first.id),
+                              list.isNotEmpty &&
+                              child.id == list.first.id),
                       onTap: () {
-                        context.read<ChildrenCubit>().selectChild(child.id);
-                        context.go(widget.returnLocation ?? '/home');
+                        ref.read(selectedChildIdProvider.notifier).state =
+                            child.id;
+                        context.go('/home');
                       },
                     ),
                     const SizedBox(height: 15),
                   ],
                 ],
               ),
-            },
+            ),
           ),
         ],
       ),
@@ -143,8 +124,7 @@ class _ChildCard extends StatelessWidget {
                   name: displayName,
                   colorSeed: child.fullName,
                   size: 56,
-                  showUnarrivedBadge:
-                      child.attendanceStatus ==
+                  showUnarrivedBadge: child.attendanceStatus ==
                       ChildAttendanceStatus.notArrived,
                 ),
                 const SizedBox(width: 8),
@@ -218,32 +198,35 @@ class _ChildCard extends StatelessWidget {
 }
 
 ({String label, Color background, Color foreground, IconData icon})
-_statusPresentation(AppLocalizations l, ChildAttendanceStatus? status) {
+    _statusPresentation(
+  AppLocalizations l,
+  ChildAttendanceStatus? status,
+) {
   return switch (status) {
     ChildAttendanceStatus.present => (
-      label: l.childStatusPresent,
-      background: AppColors.greenBg,
-      foreground: AppColors.green,
-      icon: LucideIcons.checkCircle,
-    ),
+        label: l.childStatusPresent,
+        background: AppColors.greenBg,
+        foreground: AppColors.green,
+        icon: LucideIcons.checkCircle,
+      ),
     ChildAttendanceStatus.notArrived => (
-      label: l.childStatusNotArrived,
-      background: AppColors.mutedBg,
-      foreground: AppColors.gray,
-      icon: LucideIcons.clock3,
-    ),
+        label: l.childStatusNotArrived,
+        background: AppColors.mutedBg,
+        foreground: AppColors.gray,
+        icon: LucideIcons.clock3,
+      ),
     ChildAttendanceStatus.absent => (
-      label: l.childStatusAbsent,
-      background: AppColors.redBg,
-      foreground: AppColors.red,
-      icon: LucideIcons.xCircle,
-    ),
+        label: l.childStatusAbsent,
+        background: AppColors.redBg,
+        foreground: AppColors.red,
+        icon: LucideIcons.xCircle,
+      ),
     null => (
-      label: l.attendance,
-      background: AppColors.mutedBg,
-      foreground: AppColors.gray,
-      icon: LucideIcons.clock3,
-    ),
+        label: l.attendance,
+        background: AppColors.mutedBg,
+        foreground: AppColors.gray,
+        icon: LucideIcons.clock3,
+      ),
   };
 }
 
@@ -255,10 +238,10 @@ class _PickerDecoration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-  );
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      );
 }
 
 class _ChildAvatar extends StatelessWidget {
@@ -276,27 +259,31 @@ class _ChildAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: size,
-    height: size,
-    child: Stack(
-      clipBehavior: Clip.none,
-      children: [
-        InitialsAvatar(name: name, colorSeed: colorSeed, size: size),
-        if (showUnarrivedBadge)
-          Positioned(
-            top: -2,
-            right: -2,
-            child: Container(
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(
-                color: AppColors.red,
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(color: Colors.white, width: 1.5),
-              ),
+        width: size,
+        height: size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            InitialsAvatar(
+              name: name,
+              colorSeed: colorSeed,
+              size: size,
             ),
-          ),
-      ],
-    ),
-  );
+            if (showUnarrivedBadge)
+              Positioned(
+                top: -2,
+                right: -2,
+                child: Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    color: AppColors.red,
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: Colors.white, width: 1.5),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
 }

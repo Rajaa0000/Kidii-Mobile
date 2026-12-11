@@ -1,21 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kidiimobile/core/device/permissions_service.dart';
 import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
-import 'package:kidiimobile/core/l10n/locale_cubit.dart';
+import 'package:kidiimobile/core/l10n/locale_controller.dart';
 import 'package:kidiimobile/core/theme/app_colors.dart';
+import 'package:kidiimobile/features/children/application/providers/children_providers.dart';
 import 'package:kidiimobile/features/children/data/models/child.dart';
 import 'package:kidiimobile/features/settings/presentation/screens/settings_screen.dart';
-
-import 'helpers/test_cubit_dependencies.dart';
-
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('French settings show account information and switch language', (
-    tester,
-  ) async {
+  testWidgets('French settings show account information and switch language',
+      (tester) async {
     await _pumpSettings(tester, const Locale('fr'));
 
     expect(find.text('Paramètres'), findsOneWidget);
@@ -48,11 +45,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('notifications can be enabled and disabled from settings', (
-    tester,
-  ) async {
+  testWidgets('notifications can be enabled and disabled from settings',
+      (tester) async {
     final permissions = _FakePermissionsService(granted: false);
-    await _pumpSettings(tester, const Locale('fr'), permissions: permissions);
+    await _pumpSettings(
+      tester,
+      const Locale('fr'),
+      permissions: permissions,
+    );
 
     expect(find.text('Désactivées'), findsOneWidget);
     await tester.tap(find.text('Notifications'));
@@ -89,53 +89,72 @@ Future<void> _pumpSettings(
   final permissionService =
       permissions ?? _FakePermissionsService(granted: true);
 
-  final dependencies = TestCubitDependencies(
-    locale: initialLocale,
-    permissions: permissionService,
-    children: const [
-      Child(
-        id: 'child-1',
-        firstName: 'Amine',
-        lastName: 'Benali',
-        firstNameAr: 'أمين',
-        lastNameAr: 'بن علي',
-        className: 'Classe Soleil',
-      ),
-      Child(
-        id: 'child-2',
-        firstName: 'Lina',
-        lastName: 'Benali',
-        firstNameAr: 'لينة',
-        lastNameAr: 'بن علي',
-        className: 'Classe Étoile',
-      ),
-    ],
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        permissionsProvider.overrideWith((ref) => permissionService),
+        localeProvider.overrideWith(
+          () => _TestLocaleController(initialLocale),
+        ),
+        childrenProvider.overrideWith(
+          (ref) async => const [
+            Child(
+              id: 'child-1',
+              firstName: 'Amine',
+              lastName: 'Benali',
+              firstNameAr: 'أمين',
+              lastNameAr: 'بن علي',
+              className: 'Classe Soleil',
+            ),
+            Child(
+              id: 'child-2',
+              firstName: 'Lina',
+              lastName: 'Benali',
+              firstNameAr: 'لينة',
+              lastNameAr: 'بن علي',
+              className: 'Classe Étoile',
+            ),
+          ],
+        ),
+      ],
+      child: const _SettingsApp(),
+    ),
   );
-  addTearDown(dependencies.close);
-  await tester.pumpWidget(dependencies.wrap(const _SettingsApp()));
   await tester.pumpAndSettle();
 }
 
-class _SettingsApp extends StatelessWidget {
+class _SettingsApp extends ConsumerWidget {
   const _SettingsApp();
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<LocaleCubit, Locale>(
-    builder: (context, locale) => MaterialApp(
-      locale: locale,
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: AppColors.cream,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.sage,
-          primary: AppColors.sage,
+  Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
+        locale: ref.watch(localeProvider),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: ThemeData(
+          useMaterial3: true,
+          scaffoldBackgroundColor: AppColors.cream,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: AppColors.sage,
+            primary: AppColors.sage,
+          ),
         ),
-      ),
-      home: const SettingsScreen(),
-    ),
-  );
+        home: const SettingsScreen(),
+      );
+}
+
+class _TestLocaleController extends LocaleController {
+  _TestLocaleController(this.initialLocale);
+
+  final Locale initialLocale;
+
+  @override
+  Locale build() => initialLocale;
+
+  @override
+  Future<void> set(Locale locale) async {
+    state = locale;
+  }
 }
 
 class _FakePermissionsService extends PermissionsService {
