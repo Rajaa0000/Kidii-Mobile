@@ -4,4 +4,5 @@ abstract final class StorageKeys {
   static const locale = 'locale';
   static const settingsReturnPending = 'settings_return_pending';
   static const settingsReturnDemoMode = 'settings_return_demo_mode';
+  static const foodRestrictionsByChild = 'food_restrictions_by_child';
 }

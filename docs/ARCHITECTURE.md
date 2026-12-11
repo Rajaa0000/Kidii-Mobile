@@ -1,3 +1,3 @@
 # Kidii Mobile – Architecture
 
-Use the agreed feature-based architecture. Each feature owns its data, application state, and presentation. Screens must not call Dio directly.
+Use the feature-based architecture. Each feature owns its data, Cubit state, and presentation. Use `flutter_bloc` for state management and inject repositories/services at the app boundary. Screens must not call Dio directly.

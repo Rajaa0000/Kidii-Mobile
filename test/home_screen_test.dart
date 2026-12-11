@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
 import 'package:kidiimobile/core/theme/app_colors.dart';
-import 'package:kidiimobile/features/children/application/providers/children_providers.dart';
 import 'package:kidiimobile/features/children/data/models/child.dart';
 import 'package:kidiimobile/features/home/presentation/screens/home_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'helpers/test_cubit_dependencies.dart';
 
 void main() {
-  testWidgets('French home matches the reference copy without overflows',
-      (tester) async {
+  testWidgets('French home matches the reference copy without overflows', (
+    tester,
+  ) async {
     await _pumpHome(tester, const Locale('fr'));
 
     expect(find.text('Les Petits Anges'), findsOneWidget);
@@ -25,8 +25,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Arabic home matches the reference copy without overflows',
-      (tester) async {
+  testWidgets('Arabic home matches the reference copy without overflows', (
+    tester,
+  ) async {
     await _pumpHome(tester, const Locale('ar'));
 
     expect(find.text('روضة الملائكة الصغار'), findsOneWidget);
@@ -48,25 +49,26 @@ Future<void> _pumpHome(WidgetTester tester, Locale locale) async {
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
+  final dependencies = TestCubitDependencies(
+    locale: locale,
+    children: const [
+      Child(
+        id: 'preview-child',
+        firstName: 'Amine',
+        lastName: 'Benali',
+        firstNameAr: 'أمين',
+        lastNameAr: 'بن علي',
+        className: 'Classe Soleil',
+        classNameAr: 'قسم الشمس',
+        attendanceStatus: ChildAttendanceStatus.present,
+      ),
+    ],
+  );
+  addTearDown(dependencies.close);
+
   await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        childrenProvider.overrideWith(
-          (ref) async => [
-            const Child(
-              id: 'preview-child',
-              firstName: 'Amine',
-              lastName: 'Benali',
-              firstNameAr: 'أمين',
-              lastNameAr: 'بن علي',
-              className: 'Classe Soleil',
-              classNameAr: 'قسم الشمس',
-              attendanceStatus: ChildAttendanceStatus.present,
-            ),
-          ],
-        ),
-      ],
-      child: MaterialApp(
+    dependencies.wrap(
+      MaterialApp(
         locale: locale,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
