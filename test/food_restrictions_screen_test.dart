@@ -4,11 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
 import 'package:kidiimobile/features/food_restrictions/data/models/food_restriction.dart';
 import 'package:kidiimobile/features/food_restrictions/data/repositories/food_restrictions_repository.dart';
+import 'package:kidiimobile/core/storage/local_database.dart';
 import 'package:kidiimobile/features/food_restrictions/presentation/screens/food_restrictions_screen.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'helpers/test_cubit_dependencies.dart';
 
 void main() {
+  setUpAll(sqfliteFfiInit);
+
   testWidgets('adding a food restriction closes the dialog and shows it', (
     tester,
   ) async {
@@ -47,11 +51,11 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(tester.takeException(), isNull);
 
-    dependencies.childrenCubit.selectChild('demo-lina');
+    await dependencies.childrenCubit.selectChild('demo-lina');
     await tester.pumpAndSettle();
     expect(find.text('No peanuts'), findsNothing);
 
-    dependencies.childrenCubit.selectChild('demo-amine');
+    await dependencies.childrenCubit.selectChild('demo-amine');
     await tester.pumpAndSettle();
     expect(find.text('No peanuts'), findsOneWidget);
 
@@ -86,10 +90,10 @@ void main() {
     expect(find.text('Cacahuètes'), findsNothing);
     expect(find.text('Lait'), findsOneWidget);
 
-    dependencies.childrenCubit.selectChild('demo-lina');
+    await dependencies.childrenCubit.selectChild('demo-lina');
     await tester.pumpAndSettle();
     expect(find.text('Cacahuètes'), findsOneWidget);
-    dependencies.childrenCubit.selectChild('demo-amine');
+    await dependencies.childrenCubit.selectChild('demo-amine');
     await tester.pumpAndSettle();
     expect(find.text('Cacahuètes'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -97,7 +101,12 @@ void main() {
 
   test('local restrictions persist separately for each child', () async {
     final storage = _MemorySecureStorage();
-    final firstSession = LocalFoodRestrictionsRepository(storage: storage);
+    final database = _testDatabase();
+    addTearDown(database.close);
+    final firstSession = LocalFoodRestrictionsRepository(
+      database: database,
+      storage: storage,
+    );
     await firstSession.saveForChild('child-a', [
       const FoodRestriction(name: 'Milk', isAllergy: true),
     ]);
@@ -105,7 +114,10 @@ void main() {
       const FoodRestriction(name: 'Nuts'),
     ]);
 
-    final nextSession = LocalFoodRestrictionsRepository(storage: storage);
+    final nextSession = LocalFoodRestrictionsRepository(
+      database: database,
+      storage: storage,
+    );
     final childARestrictions = await nextSession.loadForChild('child-a');
     final childBRestrictions = await nextSession.loadForChild('child-b');
     expect(childARestrictions.single.name, 'Milk');
@@ -116,7 +128,12 @@ void main() {
 
   test('legacy string restrictions load as non-allergies', () async {
     final storage = _MemorySecureStorage().._stored = '{"child-a":["Milk"]}';
-    final repository = LocalFoodRestrictionsRepository(storage: storage);
+    final database = _testDatabase();
+    addTearDown(database.close);
+    final repository = LocalFoodRestrictionsRepository(
+      database: database,
+      storage: storage,
+    );
 
     final restrictions = await repository.loadForChild('child-a');
     expect(restrictions, hasLength(3));
@@ -125,10 +142,36 @@ void main() {
   });
 
   test(
+    'legacy restrictions are removed after they migrate successfully',
+    () async {
+      final storage = _MemorySecureStorage()
+        .._stored =
+            '{"child-a":{"restrictions":[{"name":"Milk","isAllergy":true}]}}';
+      final database = _testDatabase();
+      addTearDown(database.close);
+      final repository = LocalFoodRestrictionsRepository(
+        database: database,
+        storage: storage,
+      );
+
+      final migrated = await repository.loadForChild('child-a');
+
+      expect(migrated.single.name, 'Milk');
+      expect(migrated.single.isAllergy, isTrue);
+      expect(storage._stored, isNull);
+    },
+  );
+
+  test(
     'sample restrictions can be deleted without returning on reload',
     () async {
       final storage = _MemorySecureStorage();
-      final repository = LocalFoodRestrictionsRepository(storage: storage);
+      final database = _testDatabase();
+      addTearDown(database.close);
+      final repository = LocalFoodRestrictionsRepository(
+        database: database,
+        storage: storage,
+      );
       final initial = await repository.loadForChild('child-a');
       expect(initial.map((restriction) => restriction.template), [
         FoodRestrictionTemplate.peanuts,
@@ -136,20 +179,30 @@ void main() {
       ]);
 
       await repository.saveForChild('child-a', [initial.last]);
-      final nextSession = LocalFoodRestrictionsRepository(storage: storage);
+      final nextSession = LocalFoodRestrictionsRepository(
+        database: database,
+        storage: storage,
+      );
       final saved = await nextSession.loadForChild('child-a');
       expect(saved, hasLength(1));
       expect(saved.single.template, FoodRestrictionTemplate.milk);
 
       await nextSession.saveForChild('child-a', []);
       expect(
-        await LocalFoodRestrictionsRepository(storage: storage)
-            .loadForChild('child-a'),
+        await LocalFoodRestrictionsRepository(
+          database: database,
+          storage: storage,
+        ).loadForChild('child-a'),
         isEmpty,
       );
     },
   );
 }
+
+LocalDatabase _testDatabase() => LocalDatabase(
+  factory: databaseFactoryFfi,
+  databasePath: inMemoryDatabasePath,
+);
 
 class _MemorySecureStorage extends FlutterSecureStorage {
   String? _stored;
@@ -177,5 +230,18 @@ class _MemorySecureStorage extends FlutterSecureStorage {
     WindowsOptions? wOptions,
   }) async {
     _stored = value;
+  }
+
+  @override
+  Future<void> delete({
+    required String key,
+    IOSOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    MacOsOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    _stored = null;
   }
 }

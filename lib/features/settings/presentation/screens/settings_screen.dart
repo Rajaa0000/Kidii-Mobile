@@ -5,14 +5,14 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kidiimobile/core/config/demo_mode_cubit.dart';
-import 'package:kidiimobile/core/device/notification_permission_cubit.dart';
-import 'package:kidiimobile/core/device/permissions_service.dart';
 import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
 import 'package:kidiimobile/core/l10n/locale_cubit.dart';
 import 'package:kidiimobile/core/storage/settings_return_cubit.dart';
 import 'package:kidiimobile/core/theme/app_colors.dart';
 import 'package:kidiimobile/core/widgets/initials_avatar.dart';
+import 'package:kidiimobile/core/widgets/state_views.dart';
 import 'package:kidiimobile/features/auth/logic/auth_cubit.dart';
+import 'package:kidiimobile/features/auth/data/repositories/auth_repository.dart';
 import 'package:kidiimobile/features/children/logic/children_cubit.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -24,39 +24,21 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen>
-    with WidgetsBindingObserver {
+class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && context.read<SettingsReturnCubit>().state) {
         _consumeSettingsReturn();
       }
-    });
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      unawaited(context.read<NotificationPermissionCubit>().refresh());
-      if (context.read<SettingsReturnCubit>().state) {
-        _consumeSettingsReturn();
+      if (mounted &&
+          !context.read<DemoModeCubit>().state &&
+          context.read<AuthCubit>().state != AuthStatus.signedOut &&
+          context.read<AuthCubit>().state != AuthStatus.unknown) {
+        unawaited(_loadProfile());
       }
-    }
-  }
-
-  Future<void> _prepareSettingsReturn() async {
-    await context.read<SettingsReturnCubit>().prepare(
-      demoMode: context.read<DemoModeCubit>().state,
-    );
+    });
   }
 
   void _consumeSettingsReturn() {
@@ -73,26 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     final childrenCount = children.status == ChildrenStatus.loaded
         ? children.children.length
         : null;
-    final notifications = context.watch<NotificationPermissionCubit>().state;
-    final notificationStatus = switch (notifications.status) {
-      NotificationPermissionStatus.loaded => Text(
-        notifications.granted!
-            ? l.notificationsEnabled
-            : l.notificationsDisabled,
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: AppColors.gray),
-      ),
-      NotificationPermissionStatus.loading => const SizedBox(
-        width: 16,
-        height: 16,
-        child: CircularProgressIndicator(strokeWidth: 2),
-      ),
-      NotificationPermissionStatus.error => Text(
-        l.errorGeneric,
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: AppColors.gray),
-      ),
-    };
+    final session = context.watch<AuthCubit>().session;
 
     return Scaffold(
       body: Stack(
@@ -167,12 +130,27 @@ class _SettingsScreenState extends State<SettingsScreen>
                     _SettingsRow(
                       icon: LucideIcons.phone,
                       title: l.settingsPhoneNumber,
-                      trailing: const Text(
-                        '+213 55 12 34 56',
+                      trailing: Text(
+                        session?.phoneNumber ?? '—',
                         textDirection: TextDirection.ltr,
-                        style: TextStyle(color: AppColors.gray, fontSize: 13),
+                        style: const TextStyle(
+                          color: AppColors.gray,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
+                    if (session?.email != null)
+                      _SettingsRow(
+                        icon: LucideIcons.mail,
+                        title: l.settingsEmail,
+                        trailing: Text(
+                          session!.email!,
+                          style: const TextStyle(
+                            color: AppColors.gray,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
                     _SettingsRow(
                       icon: LucideIcons.userRound,
                       title: l.settingsChildren,
@@ -212,30 +190,6 @@ class _SettingsScreenState extends State<SettingsScreen>
                       showChevron: true,
                       onTap: () => _showLanguagePicker(context, locale),
                     ),
-                    _SettingsRow(
-                      icon: LucideIcons.bell,
-                      title: l.notifications,
-                      trailing: notificationStatus,
-                      showChevron: true,
-                      onTap: () async {
-                        final service = context.read<PermissionsService>();
-                        final permissionCubit =
-                            context.read<NotificationPermissionCubit>();
-                        if (await service.notificationsGranted()) {
-                          await _prepareSettingsReturn();
-                          if (!await service.openSettings()) {
-                            _consumeSettingsReturn();
-                          }
-                        } else if (!await service.requestNotifications()) {
-                          await _prepareSettingsReturn();
-                          if (!await service.openSettings()) {
-                            _consumeSettingsReturn();
-                          }
-                        }
-                        if (!mounted) return;
-                        await permissionCubit.refresh();
-                      },
-                    ),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -246,8 +200,20 @@ class _SettingsScreenState extends State<SettingsScreen>
                       title: l.callKindergarten,
                       showChevron: true,
                       onTap: () async {
+                        final phone = context
+                            .read<AuthCubit>()
+                            .session
+                            ?.kindergartenPhone;
+                        if (phone == null || phone.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(l.kindergartenPhoneUnavailable),
+                            ),
+                          );
+                          return;
+                        }
                         final launched = await launchUrl(
-                          Uri(scheme: 'tel', path: '+21355123456'),
+                          Uri(scheme: 'tel', path: phone),
                         );
                         if (!launched && context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -267,7 +233,17 @@ class _SettingsScreenState extends State<SettingsScreen>
                       icon: LucideIcons.logOut,
                       title: l.logOut,
                       destructive: true,
-                      onTap: () => context.read<AuthCubit>().logout(),
+                      onTap: () async {
+                        try {
+                          await context.read<AuthCubit>().logout();
+                        } catch (error) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(errorText(l, error))),
+                            );
+                          }
+                        }
+                      },
                     ),
                   ],
                 ),
@@ -300,8 +276,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                   ? const Icon(LucideIcons.check, color: AppColors.sage)
                   : null,
               onTap: () {
-                context.read<LocaleCubit>().setLocale(const Locale('ar'));
                 Navigator.pop(context);
+                unawaited(_setLanguage('ar'));
               },
             ),
             ListTile(
@@ -310,14 +286,49 @@ class _SettingsScreenState extends State<SettingsScreen>
                   ? const Icon(LucideIcons.check, color: AppColors.sage)
                   : null,
               onTap: () {
-                context.read<LocaleCubit>().setLocale(const Locale('fr'));
                 Navigator.pop(context);
+                unawaited(_setLanguage('fr'));
               },
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _setLanguage(String language) async {
+    final isDemoMode = context.read<DemoModeCubit>().state;
+    if (!isDemoMode) {
+      try {
+        await context.read<AuthRepository>().setLanguage(language);
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorText(AppLocalizations.of(context), error)),
+            ),
+          );
+        }
+        return;
+      }
+    }
+    if (mounted) {
+      await context.read<LocaleCubit>().setLocale(Locale(language));
+    }
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      await context.read<AuthCubit>().loadProfile();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorText(AppLocalizations.of(context), error)),
+          ),
+        );
+      }
+    }
   }
 }
 

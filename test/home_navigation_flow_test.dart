@@ -18,7 +18,7 @@ void main() {
     expect(find.text('Présent'), findsOneWidget);
     expect(find.text('Lina Benali'), findsOneWidget);
     expect(find.text('Classe Étoile'), findsOneWidget);
-    expect(find.text('Pas encore arrivé'), findsOneWidget);
+    expect(find.text('Non indiqué'), findsOneWidget);
     expect(find.text('Yacine Benali'), findsOneWidget);
     expect(find.text('Classe Lune'), findsOneWidget);
     expect(find.text('Absent'), findsOneWidget);
@@ -40,7 +40,6 @@ void main() {
     await tester.tap(find.text('Amine Benali'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Mercredi 4 novembre'), findsOneWidget);
     expect(find.text('Présent'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
@@ -48,7 +47,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lina Benali'));
     await tester.pumpAndSettle();
-    expect(find.text('Pas encore arrivé'), findsOneWidget);
+    expect(find.text('Non indiqué'), findsOneWidget);
     expect(find.text('à 08:15'), findsNothing);
 
     await tester.tap(find.text('Lina'));
@@ -72,7 +71,7 @@ void main() {
     expect(find.text('ياسين بن علي'), findsOneWidget);
     expect(find.text('قسم القمر'), findsOneWidget);
     expect(find.text('حاضر'), findsOneWidget);
-    expect(find.text('لم يصل بعد'), findsOneWidget);
+    expect(find.text('لم يُحدّد'), findsOneWidget);
     expect(find.text('غائب'), findsOneWidget);
     for (final id in ['demo-amine', 'demo-lina', 'demo-yacine']) {
       expect(
@@ -86,12 +85,10 @@ void main() {
     await tester.tap(find.text('أمين بن علي'));
     await tester.pumpAndSettle();
 
-    expect(find.text('الأربعاء 4 نوفمبر'), findsOneWidget);
     expect(find.text('أمين'), findsOneWidget);
     expect(find.text('حاضر'), findsOneWidget);
-    expect(find.text('14 يوم حضور هذا الشهر'), findsOneWidget);
-    expect(find.text('التالي: الرسم 10:00'), findsOneWidget);
-    expect(find.text('آخر تحديث 10:32'), findsOneWidget);
+    expect(find.text('التالي: الرسم 10:00'), findsNothing);
+    expect(find.text('لم تتم المزامنة بعد'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

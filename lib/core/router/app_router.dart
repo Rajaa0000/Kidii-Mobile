@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kidiimobile/core/router/main_shell.dart';
 import 'package:kidiimobile/core/storage/settings_return_cubit.dart';
-import 'package:kidiimobile/features/alerts/presentation/screens/alerts_screen.dart';
+import 'package:kidiimobile/core/storage/welcome_seen_cubit.dart';
 import 'package:kidiimobile/features/auth/logic/auth_cubit.dart';
 import 'package:kidiimobile/features/auth/presentation/screens/code_screen.dart';
 import 'package:kidiimobile/features/auth/presentation/screens/login_screen.dart';
@@ -26,20 +26,26 @@ class RouterRefreshListenable extends ChangeNotifier {
   RouterRefreshListenable(
     AuthCubit authCubit,
     SettingsReturnCubit settingsReturnCubit,
+    WelcomeSeenCubit welcomeSeenCubit,
   ) {
     _authSubscription = authCubit.stream.listen((_) => notifyListeners());
     _settingsSubscription = settingsReturnCubit.stream.listen(
+      (_) => notifyListeners(),
+    );
+    _welcomeSubscription = welcomeSeenCubit.stream.listen(
       (_) => notifyListeners(),
     );
   }
 
   late final StreamSubscription<AuthStatus> _authSubscription;
   late final StreamSubscription<bool> _settingsSubscription;
+  late final StreamSubscription<WelcomeSeenState> _welcomeSubscription;
 
   @override
   void dispose() {
     unawaited(_authSubscription.cancel());
     unawaited(_settingsSubscription.cancel());
+    unawaited(_welcomeSubscription.cancel());
     super.dispose();
   }
 }
@@ -47,6 +53,7 @@ class RouterRefreshListenable extends ChangeNotifier {
 GoRouter createAppRouter(
   AuthCubit authCubit,
   SettingsReturnCubit settingsReturnCubit,
+  WelcomeSeenCubit welcomeSeenCubit,
   RouterRefreshListenable refresh,
 ) {
   return GoRouter(
@@ -60,7 +67,15 @@ GoRouter createAppRouter(
         return loc == '/splash' ? null : '/splash';
       }
       if (auth == AuthStatus.signedOut) {
-        return _open.contains(loc) ? null : '/welcome';
+        final welcome = welcomeSeenCubit.state;
+        if (welcome.isLoading) {
+          return loc == '/splash' ? null : '/splash';
+        }
+        if (_open.contains(loc)) return null;
+        if (loc == '/splash') {
+          return welcome.hasSeen ? '/login' : '/welcome';
+        }
+        return welcome.hasSeen ? '/login' : '/welcome';
       }
       if (settingsReturnCubit.state && loc != '/settings') {
         return '/settings';
@@ -80,7 +95,16 @@ GoRouter createAppRouter(
       GoRoute(path: '/signup', builder: (_, __) => const SignupScreen()),
       GoRoute(
         path: '/code',
-        builder: (_, s) => CodeScreen(email: s.extra as String),
+        builder: (_, state) {
+          final extra = state.extra;
+          if (extra is Map<String, Object?>) {
+            return CodeScreen(
+              email: extra['email']! as String,
+              isLogin: extra['isLogin'] as bool? ?? false,
+            );
+          }
+          return CodeScreen(email: extra! as String);
+        },
       ),
       GoRoute(
         path: '/children',
@@ -88,7 +112,7 @@ GoRouter createAppRouter(
           returnLocation: state.extra is String ? state.extra! as String : null,
         ),
       ),
-      // Three tabs only: a new feature is a new tile on Home, never a new tab.
+      // Parent MVP navigation is limited to Home and Settings.
       StatefulShellRoute.indexedStack(
         builder: (_, __, shell) => MainShell(shell: shell),
         branches: [
@@ -117,14 +141,6 @@ GoRouter createAppRouter(
                     builder: (_, __) => const FoodRestrictionsScreen(),
                   ),
                 ],
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/alerts',
-                builder: (_, __) => const AlertsScreen(),
               ),
             ],
           ),

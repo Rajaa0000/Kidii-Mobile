@@ -3,12 +3,17 @@ enum FoodRestrictionTemplate { peanuts, milk }
 class FoodRestriction {
   const FoodRestriction({
     required this.name,
+    this.id,
     this.isAllergy = false,
     this.template,
   });
 
-  const FoodRestriction.template(this.template) : name = '', isAllergy = true;
+  const FoodRestriction.template(this.template)
+    : id = null,
+      name = '',
+      isAllergy = true;
 
+  final String? id;
   final String name;
   final bool isAllergy;
   final FoodRestrictionTemplate? template;
@@ -20,7 +25,7 @@ class FoodRestriction {
 
     if (json is Map<String, dynamic>) {
       final name = json['name'];
-      final isAllergy = json['isAllergy'];
+      final isAllergy = json['isAllergy'] ?? json['is_allergy'];
       final templateName = json['template'];
       if (name is! String || (isAllergy != null && isAllergy is! bool)) {
         throw const FormatException('Stored food restriction is invalid.');
@@ -32,6 +37,7 @@ class FoodRestriction {
         _ => throw const FormatException('Stored food restriction is invalid.'),
       };
       return FoodRestriction(
+        id: (json['id'] ?? json['remote_id'])?.toString(),
         name: name,
         isAllergy: isAllergy as bool? ?? false,
         template: template,
@@ -42,6 +48,7 @@ class FoodRestriction {
   }
 
   Map<String, Object> toJson() => {
+    if (id != null) 'id': id!,
     'name': name,
     'isAllergy': isAllergy,
     if (template != null) 'template': template!.name,

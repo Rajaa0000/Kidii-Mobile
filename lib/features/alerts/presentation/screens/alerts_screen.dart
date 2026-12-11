@@ -115,9 +115,11 @@ class AlertsScreen extends StatelessWidget {
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           foregroundColor: AppColors.sage,
                         ),
-                        onPressed: () {
+                        onPressed: () async {
                           if (child != null) {
-                            context.read<AlertsCubit>().markAllRead(child.id);
+                            await context.read<AlertsCubit>().markAllRead(
+                              child.id,
+                            );
                           }
                         },
                         child: Text(
@@ -137,8 +139,8 @@ class AlertsScreen extends StatelessWidget {
                     child: _NotificationsPermissionCard(
                       onEnable: () async {
                         final service = context.read<PermissionsService>();
-                        final permissionCubit =
-                            context.read<NotificationPermissionCubit>();
+                        final permissionCubit = context
+                            .read<NotificationPermissionCubit>();
                         if (!await permissionCubit.requestNotifications()) {
                           await service.openSettings();
                         }

@@ -281,11 +281,11 @@ abstract class AppLocalizations {
   /// **'Présent'**
   String get childStatusPresent;
 
-  /// No description provided for @childStatusNotArrived.
+  /// No description provided for @childStatusNotMarked.
   ///
   /// In fr, this message translates to:
-  /// **'Pas encore arrivé'**
-  String get childStatusNotArrived;
+  /// **'Non indiqué'**
+  String get childStatusNotMarked;
 
   /// No description provided for @childStatusAbsent.
   ///
@@ -440,8 +440,26 @@ abstract class AppLocalizations {
   /// No description provided for @lastUpdated.
   ///
   /// In fr, this message translates to:
-  /// **'Mis à jour à 10:32'**
+  /// **'Pas encore synchronisé'**
   String get lastUpdated;
+
+  /// No description provided for @dataUpdatedAt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mis à jour à {time}'**
+  String dataUpdatedAt(String time);
+
+  /// No description provided for @dataUpdatedJustNow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mis à jour à l’instant'**
+  String get dataUpdatedJustNow;
+
+  /// No description provided for @dataUpdatedMinutesAgo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mis à jour il y a {minutes} min'**
+  String dataUpdatedMinutesAgo(int minutes);
 
   /// No description provided for @retry.
   ///
@@ -485,6 +503,126 @@ abstract class AppLocalizations {
   /// **'Adresse e-mail invalide.'**
   String get errorEmail;
 
+  /// No description provided for @errorEmailNotRegistered.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette adresse e-mail n’est pas enregistrée par la crèche.'**
+  String get errorEmailNotRegistered;
+
+  /// No description provided for @errorAccountInactive.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce compte ou cette crèche est inactif. Contactez votre crèche.'**
+  String get errorAccountInactive;
+
+  /// No description provided for @errorRateLimited.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop de tentatives. Veuillez réessayer dans un instant.'**
+  String get errorRateLimited;
+
+  /// No description provided for @errorInvalidCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce code est invalide ou a expiré. Demandez-en un nouveau.'**
+  String get errorInvalidCode;
+
+  /// No description provided for @homeArrivalTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arrivé à {time}'**
+  String homeArrivalTime(String time);
+
+  /// No description provided for @homeDepartureTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Départ à {time}'**
+  String homeDepartureTime(String time);
+
+  /// No description provided for @homeDepartureBy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Départ à {time} · récupéré par {name}'**
+  String homeDepartureBy(String time, String name);
+
+  /// No description provided for @homeMeal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Repas : {meal}'**
+  String homeMeal(String meal);
+
+  /// No description provided for @previousWeek.
+  ///
+  /// In fr, this message translates to:
+  /// **'Semaine précédente'**
+  String get previousWeek;
+
+  /// No description provided for @nextWeek.
+  ///
+  /// In fr, this message translates to:
+  /// **'Semaine suivante'**
+  String get nextWeek;
+
+  /// No description provided for @today.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aujourd’hui'**
+  String get today;
+
+  /// No description provided for @mealBreakfast.
+  ///
+  /// In fr, this message translates to:
+  /// **'Petit-déjeuner'**
+  String get mealBreakfast;
+
+  /// No description provided for @mealLunch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjeuner'**
+  String get mealLunch;
+
+  /// No description provided for @mealDinner.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dîner'**
+  String get mealDinner;
+
+  /// No description provided for @mealAte.
+  ///
+  /// In fr, this message translates to:
+  /// **'A mangé'**
+  String get mealAte;
+
+  /// No description provided for @mealDidNotEat.
+  ///
+  /// In fr, this message translates to:
+  /// **'N’a pas mangé'**
+  String get mealDidNotEat;
+
+  /// No description provided for @mealNotRecorded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non enregistré'**
+  String get mealNotRecorded;
+
+  /// No description provided for @noMealsEnabled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun repas n’est activé.'**
+  String get noMealsEnabled;
+
+  /// No description provided for @noActivities.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune activité prévue.'**
+  String get noActivities;
+
+  /// No description provided for @now.
+  ///
+  /// In fr, this message translates to:
+  /// **'Maintenant'**
+  String get now;
+
   /// No description provided for @language.
   ///
   /// In fr, this message translates to:
@@ -508,6 +646,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Numéro de téléphone'**
   String get settingsPhoneNumber;
+
+  /// No description provided for @settingsEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'E-mail'**
+  String get settingsEmail;
 
   /// No description provided for @settingsChildren.
   ///

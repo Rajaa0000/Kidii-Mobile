@@ -114,7 +114,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get childStatusPresent => 'Présent';
 
   @override
-  String get childStatusNotArrived => 'Pas encore arrivé';
+  String get childStatusNotMarked => 'Non indiqué';
 
   @override
   String get childStatusAbsent => 'Absent';
@@ -200,7 +200,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String get restrictionDetails => 'Cacahuètes, lait';
 
   @override
-  String get lastUpdated => 'Mis à jour à 10:32';
+  String get lastUpdated => 'Pas encore synchronisé';
+
+  @override
+  String dataUpdatedAt(String time) {
+    return 'Mis à jour à $time';
+  }
+
+  @override
+  String get dataUpdatedJustNow => 'Mis à jour à l’instant';
+
+  @override
+  String dataUpdatedMinutesAgo(int minutes) {
+    return 'Mis à jour il y a $minutes min';
+  }
 
   @override
   String get retry => 'Réessayer';
@@ -224,6 +237,78 @@ class AppLocalizationsFr extends AppLocalizations {
   String get errorEmail => 'Adresse e-mail invalide.';
 
   @override
+  String get errorEmailNotRegistered =>
+      'Cette adresse e-mail n’est pas enregistrée par la crèche.';
+
+  @override
+  String get errorAccountInactive =>
+      'Ce compte ou cette crèche est inactif. Contactez votre crèche.';
+
+  @override
+  String get errorRateLimited =>
+      'Trop de tentatives. Veuillez réessayer dans un instant.';
+
+  @override
+  String get errorInvalidCode =>
+      'Ce code est invalide ou a expiré. Demandez-en un nouveau.';
+
+  @override
+  String homeArrivalTime(String time) {
+    return 'Arrivé à $time';
+  }
+
+  @override
+  String homeDepartureTime(String time) {
+    return 'Départ à $time';
+  }
+
+  @override
+  String homeDepartureBy(String time, String name) {
+    return 'Départ à $time · récupéré par $name';
+  }
+
+  @override
+  String homeMeal(String meal) {
+    return 'Repas : $meal';
+  }
+
+  @override
+  String get previousWeek => 'Semaine précédente';
+
+  @override
+  String get nextWeek => 'Semaine suivante';
+
+  @override
+  String get today => 'Aujourd’hui';
+
+  @override
+  String get mealBreakfast => 'Petit-déjeuner';
+
+  @override
+  String get mealLunch => 'Déjeuner';
+
+  @override
+  String get mealDinner => 'Dîner';
+
+  @override
+  String get mealAte => 'A mangé';
+
+  @override
+  String get mealDidNotEat => 'N’a pas mangé';
+
+  @override
+  String get mealNotRecorded => 'Non enregistré';
+
+  @override
+  String get noMealsEnabled => 'Aucun repas n’est activé.';
+
+  @override
+  String get noActivities => 'Aucune activité prévue.';
+
+  @override
+  String get now => 'Maintenant';
+
+  @override
   String get language => 'Langue';
 
   @override
@@ -234,6 +319,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsPhoneNumber => 'Numéro de téléphone';
+
+  @override
+  String get settingsEmail => 'E-mail';
 
   @override
   String get settingsChildren => 'Mes enfants';

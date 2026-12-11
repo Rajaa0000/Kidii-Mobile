@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
+import 'package:kidiimobile/core/storage/welcome_seen_cubit.dart';
 import 'package:kidiimobile/core/theme/app_colors.dart';
 import 'package:kidiimobile/core/widgets/kidii_logo.dart';
 import 'package:kidiimobile/core/widgets/primary_button.dart';
@@ -11,8 +14,21 @@ import 'package:kidiimobile/features/auth/presentation/widgets/auth_scaffold.dar
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// First page before an account exists, and where the user lands again after logging out.
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
+
+  @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(context.read<WelcomeSeenCubit>().markSeen());
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -40,19 +40,29 @@ class AuthInterceptor extends QueuedInterceptor {
     try {
       final res = await _bare.post(
         ApiEndpoints.refresh,
-        data: {'refreshToken': refresh},
+        data: {'refresh': refresh},
       );
-      final access = res.data['accessToken'] as String;
+      final response = res.data as Map<String, dynamic>;
+      final tokenResponse = response['tokens'] is Map<String, dynamic>
+          ? response['tokens'] as Map<String, dynamic>
+          : response;
+      final access =
+          (tokenResponse['access'] ?? tokenResponse['accessToken']) as String;
+      final returnedRefresh =
+          tokenResponse['refresh'] ?? tokenResponse['refreshToken'];
       await _tokens.save(
         access,
-        (res.data['refreshToken'] as String?) ?? refresh,
+        returnedRefresh is String ? returnedRefresh : refresh,
       );
       final opts = err.requestOptions
         ..headers['Authorization'] = 'Bearer $access';
       return handler.resolve(await _bare.fetch(opts));
-    } catch (_) {
-      await _tokens.clear();
-      _onExpired();
+    } on DioException catch (refreshError) {
+      if (refreshError.response?.statusCode == 401 ||
+          refreshError.response?.statusCode == 403) {
+        await _tokens.clear();
+        _onExpired();
+      }
       return handler.next(err);
     }
   }
@@ -60,18 +70,26 @@ class AuthInterceptor extends QueuedInterceptor {
 
 Dio createApiClient(
   TokenStorage tokenStorage,
-  String languageCode,
+  String Function() languageCode,
   VoidCallback onAuthExpired,
 ) {
   final options = BaseOptions(
     baseUrl: Env.apiBaseUrl,
     connectTimeout: const Duration(seconds: 10),
     receiveTimeout: const Duration(seconds: 15),
-    headers: {'Accept': 'application/json', 'Accept-Language': languageCode},
+    headers: {'Accept': 'application/json'},
   );
   final bare = Dio(options);
   final dio = Dio(options)
-    ..interceptors.add(AuthInterceptor(tokenStorage, bare, onAuthExpired));
+    ..interceptors.addAll([
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          options.headers['Accept-Language'] = languageCode();
+          handler.next(options);
+        },
+      ),
+      AuthInterceptor(tokenStorage, bare, onAuthExpired),
+    ]);
   if (Env.enableLogs)
     dio.interceptors.add(
       LogInterceptor(requestBody: false, responseBody: false),

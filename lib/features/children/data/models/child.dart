@@ -29,14 +29,38 @@ class Child {
       languageCode == 'ar' ? classNameAr ?? className : className;
 
   factory Child.fromJson(Map<String, dynamic> j) => Child(
-        id: j['id'].toString(),
-        firstName: j['firstName'] as String,
-        lastName: j['lastName'] as String,
-        className: (j['className'] ?? '') as String,
-        firstNameAr: j['firstNameAr'] as String?,
-        lastNameAr: j['lastNameAr'] as String?,
-        classNameAr: j['classNameAr'] as String?,
-      );
+    id: j['id'].toString(),
+    firstName: _nameParts(j).$1,
+    lastName: _nameParts(j).$2,
+    className: (j['class'] ?? j['className'] ?? '').toString(),
+    firstNameAr: j['firstNameAr'] as String?,
+    lastNameAr: j['lastNameAr'] as String?,
+    classNameAr: j['classNameAr'] as String?,
+    attendanceStatus: _attendanceStatus(j['status'] ?? j['attendance_status']),
+  );
+
+  static (String, String) _nameParts(Map<String, dynamic> json) {
+    final first = json['firstName']?.toString();
+    final last = json['lastName']?.toString();
+    if (first != null) return (first, last ?? '');
+    final fullName = (json['name'] ?? '').toString().trim();
+    final separator = fullName.indexOf(' ');
+    if (separator < 0) return (fullName, '');
+    return (
+      fullName.substring(0, separator),
+      fullName.substring(separator + 1).trim(),
+    );
+  }
+
+  static ChildAttendanceStatus? _attendanceStatus(Object? value) =>
+      switch (value?.toString().toLowerCase()) {
+        'present' => ChildAttendanceStatus.present,
+        'absent' => ChildAttendanceStatus.absent,
+        'not_marked' ||
+        'not marked' ||
+        'notarrived' => ChildAttendanceStatus.notMarked,
+        _ => null,
+      };
 }
 
-enum ChildAttendanceStatus { present, notArrived, absent }
+enum ChildAttendanceStatus { present, notMarked, absent }

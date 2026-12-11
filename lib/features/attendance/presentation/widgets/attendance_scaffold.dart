@@ -1,136 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:kidiimobile/core/config/demo_mode_cubit.dart';
+import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
+import 'package:kidiimobile/core/theme/app_colors.dart';
+import 'package:kidiimobile/core/widgets/app_card.dart';
 import 'package:kidiimobile/core/widgets/initials_avatar.dart';
+import 'package:kidiimobile/core/widgets/state_views.dart';
 import 'package:kidiimobile/features/children/data/models/child.dart';
 import 'package:kidiimobile/features/children/logic/children_cubit.dart';
-
-//bottom
-// ───────────────────────── Colors ─────────────────────────
-class C {
-  static const bg = Color(0xFFFFF6EA);
-  static const ink = Color(0xFF2D4A3A);
-  static const muted = Color(0xFF5B5B5B);
-  static const green = Color(0xFF1E8E4E);
-  static const greenDark = Color(0xFF2F5D3F);
-  static const greenBg = Color(0xFFDDF5E3);
-  static const red = Color(0xFFC62828);
-  static const redBg = Color(0xFFFBDDDD);
-  static const blue = Color(0xFF2F5FD0);
-  static const blueBg = Color(0xFFDCE8FB);
-  static const yellowBg = Color(0xFFFCEBB8);
-  static const brown = Color(0xFF8A4B14);
-  static const border = Color(0xFFEADFCB);
-  static const avatar = Color(0xFFA23A6B);
-}
-
-// ───────────────────────── Localization ─────────────────────────
-enum Lang { fr, ar }
-
-const _t = <Lang, Map<String, String>>{
-  Lang.fr: {
-    'title': 'Présence',
-    'child': 'Amine',
-    'initials': 'AB',
-    'present': 'Présent',
-    'absent': 'Absent',
-    'pickedUp': 'Récupéré',
-    'offList': 'Hors liste',
-    'arrived': 'Arrivé à',
-    'pickedAt': 'Récupéré à',
-    'authorized': 'Récupéré par une personne autorisée',
-    'home': 'Accueil',
-    'alerts': 'Alertes',
-    'settings': 'Paramètres',
-    'karim': 'Karim',
-  },
-  Lang.ar: {
-    'title': 'الحضور',
-    'child': 'أمين',
-    'initials': 'أب',
-    'present': 'حاضر',
-    'absent': 'غائب',
-    'pickedUp': 'تم الاستلام',
-    'offList': 'خارج القائمة',
-    'arrived': 'وصل',
-    'pickedAt': 'استلام',
-    'authorized': 'استلمه شخص مصرّح له',
-    'home': 'الرئيسية',
-    'alerts': 'التنبيهات',
-    'settings': 'الإعدادات',
-    'karim': 'كريم',
-  },
-};
-
-// Index 0 = Sunday ... 4 = Thursday
-const _dayLetters = <Lang, List<String>>{
-  Lang.fr: ['D', 'L', 'M', 'M', 'J'],
-  Lang.ar: ['ح', 'ن', 'ث', 'ر', 'خ'],
-};
-const _dayShort = <Lang, List<String>>{
-  Lang.fr: ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu'],
-  Lang.ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'],
-};
-
-// ───────────────────────── Data ─────────────────────────
-enum Status { present, absent, pickedUp }
-
-class Record {
-  final int day; // day of month
-  final int weekday; // 0 = Sunday
-  final Status status;
-  final String? arrive, pickup;
-  final bool authorized;
-  final bool offList;
-  const Record(
-    this.day,
-    this.weekday,
-    this.status, {
-    this.arrive,
-    this.pickup,
-    this.authorized = false,
-    this.offList = false,
-  });
-}
-
-const records = <Record>[
-  Record(4, 3, Status.present, arrive: '08:15'),
-  Record(
-    3,
-    2,
-    Status.pickedUp,
-    arrive: '08:10',
-    pickup: '16:30',
-    authorized: true,
-  ),
-  Record(2, 1, Status.absent),
-  Record(
-    1,
-    0,
-    Status.pickedUp,
-    arrive: '08:20',
-    pickup: '15:45',
-    offList: true,
-  ),
-];
-
-// ───────────────────────── App ─────────────────────────
-class PresenceApp extends StatelessWidget {
-  const PresenceApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: C.bg,
-        colorSchemeSeed: C.green,
-      ),
-      home: const PresenceScreen(),
-    );
-  }
-}
+import 'package:kidiimobile/features/parent_data/data/parent_data_repository.dart';
 
 class PresenceScreen extends StatefulWidget {
   const PresenceScreen({super.key});
@@ -140,405 +20,352 @@ class PresenceScreen extends StatefulWidget {
 }
 
 class _PresenceScreenState extends State<PresenceScreen> {
-  Lang lang = Lang.fr;
-
-  String s(String k) => _t[lang]![k]!;
+  late DateTime _weekStart = _sundayOf(DateTime.now());
+  DateTime _selectedDate = DateTime.now();
+  Future<AttendanceWeek>? _weekRequest;
+  String? _requestKey;
 
   @override
   Widget build(BuildContext context) {
-    final selected = records.first;
+    final l = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).languageCode;
     final child = context.watch<ChildrenCubit>().state.selectedChild;
-    return Directionality(
-      textDirection: lang == Lang.ar ? TextDirection.rtl : TextDirection.ltr,
-      child: Scaffold(
-        body: Stack(
-          children: [
-            // decorative circles
-            Positioned(
-              top: -70,
-              right: -50,
-              child: _blob(200, const Color(0xFFFCE7C4)),
-            ),
-            Positioned(
-              top: 380,
-              left: -80,
-              child: _blob(170, const Color(0xFFFBE3D6)),
-            ),
-            SafeArea(
-              child: Column(
-                children: [
-                  _header(context, child),
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(14, 6, 14, 16),
-                      children: [
-                        _weekStrip(selected),
-                        const SizedBox(height: 12),
-                        _summary(),
-                        const SizedBox(height: 12),
-                        for (final r in records) ...[
-                          _recordCard(r, r == selected),
-                          const SizedBox(height: 10),
-                        ],
-                      ],
+    final now = DateTime.now();
+    final monthStart = DateTime(now.year, now.month);
+    final weeks = _monthWeeks(now);
+    if (!weeks.any((week) => _sameDay(week, _weekStart))) {
+      _weekStart = weeks.last;
+    }
+
+    if (child != null) {
+      final key = '${child.id}:${DateFormat('yyyy-MM-dd').format(_weekStart)}';
+      if (key != _requestKey) {
+        _requestKey = key;
+        _weekRequest = _loadWeek(child, now);
+      }
+    }
+
+    return Scaffold(
+      backgroundColor: AppColors.cream,
+      appBar: AppBar(
+        title: Text(l.attendance),
+        backgroundColor: AppColors.cream,
+        actions: [
+          if (child != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 12),
+              child: InkWell(
+                key: const ValueKey('presence-child-picker'),
+                onTap: () => context.go('/children', extra: '/home/attendance'),
+                borderRadius: BorderRadius.circular(24),
+                child: Row(
+                  children: [
+                    InitialsAvatar(
+                      key: const ValueKey('presence-child-avatar'),
+                      name: child.fullNameFor(locale),
+                      size: 30,
+                      colorSeed: child.fullName,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 6),
+                    Text(child.firstNameFor(locale)),
+                    const Icon(Icons.expand_more),
+                  ],
+                ),
               ),
             ),
-          ],
-        ),
+        ],
       ),
+      body: child == null
+          ? EmptyState(icon: Icons.child_care, message: l.chooseChildTitle)
+          : FutureBuilder<AttendanceWeek>(
+              future: _weekRequest,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: ErrorCard(
+                        error: snapshot.error!,
+                        onRetry: () => setState(() => _requestKey = null),
+                      ),
+                    ),
+                  );
+                }
+                final records = _visibleDays(snapshot.data!, monthStart, now);
+                final selected = records.firstWhere(
+                  (record) => _sameDay(record.date, _selectedDate),
+                  orElse: () => records.last,
+                );
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 20),
+                  children: [
+                    _weekHeader(l, weeks, locale),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        _countCard(
+                          records
+                              .where(
+                                (record) =>
+                                    record.status ==
+                                    ChildAttendanceStatus.present,
+                              )
+                              .length,
+                          l.childStatusPresent,
+                          AppColors.greenBg,
+                          AppColors.green,
+                        ),
+                        const SizedBox(width: 10),
+                        _countCard(
+                          records
+                              .where(
+                                (record) =>
+                                    record.status ==
+                                    ChildAttendanceStatus.absent,
+                              )
+                              .length,
+                          l.childStatusAbsent,
+                          AppColors.redBg,
+                          AppColors.red,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    for (final record in records) ...[
+                      _attendanceCard(record, selected, locale, l),
+                      const SizedBox(height: 9),
+                    ],
+                  ],
+                );
+              },
+            ),
     );
   }
 
-  Widget _blob(double size, Color color) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-  );
+  Future<AttendanceWeek> _loadWeek(Child child, DateTime now) {
+    if (context.read<DemoModeCubit>().state) {
+      return Future.value(
+        AttendanceWeek([
+          AttendanceDay(
+            date: DateTime(now.year, now.month, now.day),
+            status: child.attendanceStatus ?? ChildAttendanceStatus.notMarked,
+          ),
+        ]),
+      );
+    }
+    return context.read<ParentDataRepository>().fetchAttendance(
+      child.id,
+      _weekStart,
+    );
+  }
 
-  // ── Header ──
-  Widget _header(BuildContext context, Child? child) {
-    final languageCode = lang == Lang.ar ? 'ar' : 'fr';
-    final firstName = child?.firstNameFor(languageCode) ?? s('child');
-    final avatar = child == null
-        ? CircleAvatar(
-            key: const ValueKey('presence-child-avatar'),
-            radius: 15,
-            backgroundColor: C.avatar,
-            child: Text(
-              s('initials'),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          )
-        : InitialsAvatar(
-            key: const ValueKey('presence-child-avatar'),
-            name: child.fullNameFor(languageCode),
-            colorSeed: child.fullName,
-            size: 30,
-          );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+  Widget _weekHeader(AppLocalizations l, List<DateTime> weeks, String locale) {
+    final index = weeks.indexWhere((week) => _sameDay(week, _weekStart));
+    final firstDay = _weekStart.isBefore(DateTime.now())
+        ? _weekStart
+        : DateTime.now();
+    final end = _weekStart.add(const Duration(days: 6));
+    final lastDay = end.isAfter(DateTime.now()) ? DateTime.now() : end;
+    final range =
+        '${DateFormat('d MMM', locale).format(firstDay)} – '
+        '${DateFormat('d MMM yyyy', locale).format(lastDay)}';
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: Row(
         children: [
           IconButton(
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.arrow_back, color: C.ink),
+            tooltip: l.previousWeek,
+            onPressed: index <= 0 ? null : () => _selectWeek(weeks[index - 1]),
+            icon: const Icon(Icons.chevron_left),
           ),
-          Text(
-            s('title'),
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: C.ink,
+          Expanded(
+            child: Text(
+              range,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleSmall,
             ),
           ),
-          const Spacer(),
-          Material(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-            child: InkWell(
-              key: const ValueKey('presence-child-picker'),
-              borderRadius: BorderRadius.circular(22),
-              onTap: () => context.go('/children', extra: '/home/attendance'),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x14000000), blurRadius: 6),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    avatar,
-                    const SizedBox(width: 8),
-                    Text(
-                      firstName,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: C.ink,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.keyboard_arrow_down,
-                      size: 18,
-                      color: C.muted,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          IconButton(
+            tooltip: l.nextWeek,
+            onPressed: index >= weeks.length - 1
+                ? null
+                : () => _selectWeek(weeks[index + 1]),
+            icon: const Icon(Icons.chevron_right),
           ),
         ],
       ),
     );
   }
 
-  // ── Week strip ──
-  Widget _weekStrip(Record selected) {
-    return _card(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+  void _selectWeek(DateTime week) {
+    setState(() {
+      _weekStart = week;
+      _selectedDate = week;
+      _requestKey = null;
+    });
+  }
+
+  Widget _countCard(int count, String label, Color bg, Color fg) => Expanded(
+    child: AppCard(
+      color: bg,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: List.generate(5, (i) {
-          Record? rec;
-          for (final r in records) {
-            if (r.weekday == i) rec = r;
-          }
-          return Column(
-            children: [
-              Text(
-                _dayLetters[lang]![i],
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: C.muted,
-                ),
-              ),
-              const SizedBox(height: 8),
-              _dayCircle(rec, rec == selected),
-            ],
-          );
-        }),
-      ),
-    );
-  }
-
-  Widget _dayCircle(Record? r, bool isSelected) {
-    Color bg = const Color(0xFFEAE8E2);
-    Color fg = Colors.transparent;
-    IconData? icon;
-    if (r != null) {
-      switch (r.status) {
-        case Status.present:
-          bg = C.greenBg;
-          fg = C.green;
-          icon = Icons.check_circle_outline;
-          break;
-        case Status.absent:
-          bg = C.redBg;
-          fg = C.red;
-          icon = Icons.cancel_outlined;
-          break;
-        case Status.pickedUp:
-          bg = C.blueBg;
-          fg = C.blue;
-          icon = Icons.logout_rounded;
-          break;
-      }
-    }
-    return Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(
-        color: bg,
-        shape: BoxShape.circle,
-        border: isSelected ? Border.all(color: C.greenDark, width: 2) : null,
-      ),
-      child: icon == null ? null : Icon(icon, size: 20, color: fg),
-    );
-  }
-
-  // ── Summary ──
-  Widget _summary() {
-    Widget box(String n, String label, Color bg, Color fg) => Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            Text(
-              n,
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-                color: fg,
-              ),
+        children: [
+          Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              color: fg,
             ),
-            const SizedBox(width: 6),
-            Text(
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
               label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: fg,
+              style: TextStyle(fontWeight: FontWeight.w700, color: fg),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _attendanceCard(
+    AttendanceDay record,
+    AttendanceDay selected,
+    String locale,
+    AppLocalizations l,
+  ) {
+    final status = switch (record.status) {
+      ChildAttendanceStatus.present => (
+        l.childStatusPresent,
+        AppColors.greenBg,
+        AppColors.green,
+        Icons.check_circle_outline,
+      ),
+      ChildAttendanceStatus.absent => (
+        l.childStatusAbsent,
+        AppColors.redBg,
+        AppColors.red,
+        Icons.cancel_outlined,
+      ),
+      ChildAttendanceStatus.notMarked => (
+        l.childStatusNotMarked,
+        AppColors.mutedBg,
+        AppColors.gray,
+        Icons.more_horiz,
+      ),
+    };
+    final isSelected = _sameDay(record.date, selected.date);
+    return InkWell(
+      onTap: () => setState(() => _selectedDate = record.date),
+      borderRadius: BorderRadius.circular(18),
+      child: AppCard(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 58,
+              child: Column(
+                children: [
+                  Text(DateFormat('EEE', locale).format(record.date)),
+                  Text(
+                    '${record.date.day}',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ],
               ),
             ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    key: ValueKey('attendance-status-${record.date}'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: status.$2,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      status.$1,
+                      style: TextStyle(
+                        color: status.$3,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (record.arrivalTime != null) ...[
+                    const SizedBox(height: 6),
+                    Text(l.homeArrivalTime(record.arrivalTime!)),
+                  ],
+                  if (record.departureTime != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      record.pickedUpBy == null
+                          ? l.homeDepartureTime(record.departureTime!)
+                          : l.homeDepartureBy(
+                              record.departureTime!,
+                              record.pickedUpBy!,
+                            ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (isSelected)
+              Icon(Icons.check_circle, color: AppColors.sage, size: 20),
           ],
         ),
       ),
     );
-    return Row(
-      children: [
-        box('14', s('present'), C.greenBg, C.green),
-        const SizedBox(width: 12),
-        box('2', s('absent'), C.redBg, C.red),
-      ],
-    );
   }
 
-  // ── Record card ──
-  Widget _recordCard(Record r, bool selected) {
-    return _card(
-      border: selected ? Border.all(color: C.greenDark, width: 2) : null,
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 48,
-            child: Column(
-              children: [
-                Text(
-                  _dayShort[lang]![r.weekday],
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12, color: C.muted),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${r.day}',
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: C.ink,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _statusPill(r.status),
-                if (r.arrive != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    r.pickup == null
-                        ? '${s('arrived')} ${r.arrive}'
-                        : '${s('arrived')} ${r.arrive} · ${s('pickedAt')} ${r.pickup}',
-                    style: const TextStyle(fontSize: 13, color: C.muted),
-                  ),
-                ],
-                if (r.authorized) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.person_outline,
-                        size: 16,
-                        color: C.muted,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          s('authorized'),
-                          style: const TextStyle(fontSize: 13, color: C.muted),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-                if (r.offList) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      _pill(
-                        Icons.person_outline,
-                        s('offList'),
-                        C.yellowBg,
-                        C.brown,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        s('karim'),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: C.brown,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+  List<AttendanceDay> _visibleDays(
+    AttendanceWeek week,
+    DateTime monthStart,
+    DateTime now,
+  ) {
+    final lastDay = DateTime(now.year, now.month, now.day);
+    return [
+      for (var offset = 0; offset < 7; offset++)
+        if (!_weekStart.add(Duration(days: offset)).isBefore(monthStart) &&
+            !_weekStart.add(Duration(days: offset)).isAfter(lastDay))
+          week.forDate(_weekStart.add(Duration(days: offset))) ??
+              AttendanceDay(
+                date: _weekStart.add(Duration(days: offset)),
+                status: ChildAttendanceStatus.notMarked,
+              ),
+    ];
   }
 
-  Widget _statusPill(Status st) {
-    switch (st) {
-      case Status.present:
-        return _pill(
-          Icons.check_circle_outline,
-          s('present'),
-          C.greenBg,
-          C.green,
-        );
-      case Status.absent:
-        return _pill(Icons.cancel_outlined, s('absent'), C.redBg, C.red);
-      case Status.pickedUp:
-        return _pill(Icons.logout_rounded, s('pickedUp'), C.blueBg, C.blue);
-    }
+  static List<DateTime> _monthWeeks(DateTime now) {
+    final first = _sundayOf(DateTime(now.year, now.month));
+    final last = _sundayOf(DateTime(now.year, now.month, now.day));
+    return [
+      for (
+        var week = first;
+        !week.isAfter(last);
+        week = week.add(const Duration(days: 7))
+      )
+        week,
+    ];
   }
 
-  Widget _pill(IconData icon, String label, Color bg, Color fg) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 15, color: fg),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: fg,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  static DateTime _sundayOf(DateTime date) =>
+      DateTime(date.year, date.month, date.day - date.weekday % 7);
 
-  // ── Shared card ──
-  Widget _card({
-    required Widget child,
-    EdgeInsetsGeometry padding = const EdgeInsets.all(12),
-    BoxBorder? border,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: border ?? Border.all(color: C.border),
-      ),
-      child: child,
-    );
-  }
-
-  // ── Bottom nav ──
+  static bool _sameDay(DateTime first, DateTime second) =>
+      first.year == second.year &&
+      first.month == second.month &&
+      first.day == second.day;
 }

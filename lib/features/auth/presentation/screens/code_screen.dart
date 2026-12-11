@@ -1,10 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-// ignore: unused_import
-import 'package:kidiimobile/core/config/mock_auth.dart';
 import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
 import 'package:kidiimobile/core/theme/app_colors.dart';
 import 'package:kidiimobile/core/widgets/primary_button.dart';
@@ -15,49 +11,38 @@ import 'package:kidiimobile/features/auth/data/repositories/auth_repository.dart
 
 /// First sign-in only. After a valid code the router moves to the app.
 class CodeScreen extends StatefulWidget {
-  const CodeScreen({super.key, required this.email});
+  const CodeScreen({super.key, required this.email, this.isLogin = false});
   final String email;
+  final bool isLogin;
   @override
   State<CodeScreen> createState() => _CodeScreenState();
 }
 
 class _CodeScreenState extends State<CodeScreen> {
   final _code = TextEditingController();
-  Timer? _timer;
-  int _seconds = 60;
   bool _loading = false;
+  bool _resending = false;
   String? _error;
 
   @override
-  void initState() {
-    super.initState();
-    _startCountdown();
-  }
-
-  void _startCountdown() {
-    _timer?.cancel();
-    setState(() => _seconds = 60);
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (_seconds <= 1) t.cancel();
-      if (mounted) setState(() => _seconds--);
-    });
-  }
-
-  @override
   void dispose() {
-    _timer?.cancel();
     _code.dispose();
     super.dispose();
   }
 
   Future<void> _verify() async {
+    if (_loading) return;
     final l = AppLocalizations.of(context);
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      await context.read<AuthCubit>().verifyCode(widget.email, _code.text);
+      await context.read<AuthCubit>().verifyCode(
+        widget.email,
+        _code.text,
+        isLogin: widget.isLogin,
+      );
     } catch (e) {
       if (mounted)
         setState(() {
@@ -118,15 +103,25 @@ class _CodeScreenState extends State<CodeScreen> {
           ),
           const SizedBox(height: 8),
           TextButton(
-            onPressed: _seconds > 0
+            onPressed: _resending
                 ? null
                 : () async {
-                    await context.read<AuthRepository>().resendCode(
-                      widget.email,
-                    );
-                    _startCountdown();
+                    setState(() {
+                      _resending = true;
+                      _error = null;
+                    });
+                    try {
+                      await context.read<AuthRepository>().resendCode(
+                        widget.email,
+                        isLogin: widget.isLogin,
+                      );
+                    } catch (e) {
+                      if (mounted) setState(() => _error = errorText(l, e));
+                    } finally {
+                      if (mounted) setState(() => _resending = false);
+                    }
                   },
-            child: Text(_seconds > 0 ? l.resendIn(_seconds) : l.resendCode),
+            child: Text(l.resendCode),
           ),
           Text(
             l.spamHint,

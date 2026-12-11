@@ -31,7 +31,7 @@
   "homeDate": "الأربعاء 4 نوفمبر",
   "chooseChildTitle": "من تريد أن تشاهد؟",
   "childStatusPresent": "حاضر",
-  "childStatusNotArrived": "لم يصل بعد",
+  "childStatusNotMarked": "لم يُحدّد",
   "childStatusAbsent": "غائب",
   "tabHome": "الرئيسية",
   "tabAlerts": "التنبيهات",
@@ -57,7 +57,24 @@
   "nextActivity": "التالي: الرسم 10:00",
   "foodRestrictions": "القيود الغذائية",
   "restrictionDetails": "الفول السوداني، الحليب",
-  "lastUpdated": "آخر تحديث 10:32",
+  "lastUpdated": "لم تتم المزامنة بعد",
+  "dataUpdatedAt": "تم التحديث في {time}",
+  "@dataUpdatedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dataUpdatedJustNow": "تم التحديث الآن",
+  "dataUpdatedMinutesAgo": "تم التحديث قبل {minutes} دقيقة",
+  "@dataUpdatedMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "retry": "إعادة المحاولة",
   "errorGeneric": "حدث خطأ. حاول مرة أخرى.",
   "errorOffline": "لا يوجد اتصال. حاول مرة أخرى.",
@@ -65,10 +82,62 @@
   "errorPasswordMismatch": "كلمتا المرور غير متطابقتين.",
   "errorPasswordShort": "8 أحرف على الأقل.",
   "errorEmail": "بريد إلكتروني غير صالح.",
+  "errorEmailNotRegistered": "هذا البريد الإلكتروني غير مسجل لدى الروضة.",
+  "errorAccountInactive": "هذا الحساب أو الروضة غير نشط. يرجى التواصل مع الروضة.",
+  "errorRateLimited": "محاولات كثيرة. يرجى إعادة المحاولة بعد قليل.",
+  "errorInvalidCode": "هذا الرمز غير صالح أو انتهت صلاحيته. اطلب رمزاً جديداً.",
+  "homeArrivalTime": "وصل الساعة {time}",
+  "@homeArrivalTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDepartureTime": "غادر الساعة {time}",
+  "@homeDepartureTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDepartureBy": "غادر الساعة {time} · استلمه {name}",
+  "@homeDepartureBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeMeal": "الوجبة: {meal}",
+  "@homeMeal": {
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "previousWeek": "الأسبوع السابق",
+  "nextWeek": "الأسبوع التالي",
+  "today": "اليوم",
+  "mealBreakfast": "الفطور",
+  "mealLunch": "الغداء",
+  "mealDinner": "العشاء",
+  "mealAte": "أكل",
+  "mealDidNotEat": "لم يأكل",
+  "mealNotRecorded": "لم يُسجّل",
+  "noMealsEnabled": "لا توجد وجبات مفعّلة.",
+  "noActivities": "لا توجد أنشطة مجدولة.",
+  "now": "الآن",
   "language": "اللغة",
   "languageArabic": "العربية",
   "languageFrench": "الفرنسية",
   "settingsPhoneNumber": "رقم الهاتف",
+  "settingsEmail": "البريد الإلكتروني",
   "settingsChildren": "أطفالي",
   "settingsPhoneChangeHint": "لتغيير رقمك، تواصل مع الروضة.",
   "notifications": "الإشعارات",

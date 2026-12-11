@@ -43,8 +43,10 @@ class _SignupScreenState extends State<SignupScreen> {
     });
     try {
       final email = _email.text.trim();
-      await context.read<AuthRepository>().register(email, _password.text);
-      if (mounted) context.push('/code', extra: email);
+      await context.read<AuthRepository>().signup(email, _password.text);
+      if (mounted) {
+        context.push('/code', extra: {'email': email, 'isLogin': false});
+      }
     } catch (e) {
       if (mounted) setState(() => _error = errorText(l, e));
     } finally {

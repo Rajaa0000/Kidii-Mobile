@@ -110,7 +110,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get childStatusPresent => 'حاضر';
 
   @override
-  String get childStatusNotArrived => 'لم يصل بعد';
+  String get childStatusNotMarked => 'لم يُحدّد';
 
   @override
   String get childStatusAbsent => 'غائب';
@@ -196,7 +196,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get restrictionDetails => 'الفول السوداني، الحليب';
 
   @override
-  String get lastUpdated => 'آخر تحديث 10:32';
+  String get lastUpdated => 'لم تتم المزامنة بعد';
+
+  @override
+  String dataUpdatedAt(String time) {
+    return 'تم التحديث في $time';
+  }
+
+  @override
+  String get dataUpdatedJustNow => 'تم التحديث الآن';
+
+  @override
+  String dataUpdatedMinutesAgo(int minutes) {
+    return 'تم التحديث قبل $minutes دقيقة';
+  }
 
   @override
   String get retry => 'إعادة المحاولة';
@@ -221,6 +234,77 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errorEmail => 'بريد إلكتروني غير صالح.';
 
   @override
+  String get errorEmailNotRegistered =>
+      'هذا البريد الإلكتروني غير مسجل لدى الروضة.';
+
+  @override
+  String get errorAccountInactive =>
+      'هذا الحساب أو الروضة غير نشط. يرجى التواصل مع الروضة.';
+
+  @override
+  String get errorRateLimited => 'محاولات كثيرة. يرجى إعادة المحاولة بعد قليل.';
+
+  @override
+  String get errorInvalidCode =>
+      'هذا الرمز غير صالح أو انتهت صلاحيته. اطلب رمزاً جديداً.';
+
+  @override
+  String homeArrivalTime(String time) {
+    return 'وصل الساعة $time';
+  }
+
+  @override
+  String homeDepartureTime(String time) {
+    return 'غادر الساعة $time';
+  }
+
+  @override
+  String homeDepartureBy(String time, String name) {
+    return 'غادر الساعة $time · استلمه $name';
+  }
+
+  @override
+  String homeMeal(String meal) {
+    return 'الوجبة: $meal';
+  }
+
+  @override
+  String get previousWeek => 'الأسبوع السابق';
+
+  @override
+  String get nextWeek => 'الأسبوع التالي';
+
+  @override
+  String get today => 'اليوم';
+
+  @override
+  String get mealBreakfast => 'الفطور';
+
+  @override
+  String get mealLunch => 'الغداء';
+
+  @override
+  String get mealDinner => 'العشاء';
+
+  @override
+  String get mealAte => 'أكل';
+
+  @override
+  String get mealDidNotEat => 'لم يأكل';
+
+  @override
+  String get mealNotRecorded => 'لم يُسجّل';
+
+  @override
+  String get noMealsEnabled => 'لا توجد وجبات مفعّلة.';
+
+  @override
+  String get noActivities => 'لا توجد أنشطة مجدولة.';
+
+  @override
+  String get now => 'الآن';
+
+  @override
   String get language => 'اللغة';
 
   @override
@@ -231,6 +315,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsPhoneNumber => 'رقم الهاتف';
+
+  @override
+  String get settingsEmail => 'البريد الإلكتروني';
 
   @override
   String get settingsChildren => 'أطفالي';

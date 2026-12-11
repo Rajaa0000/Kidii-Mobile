@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
 import 'package:kidiimobile/core/theme/app_colors.dart';
 import 'package:kidiimobile/features/children/data/models/child.dart';
+import 'package:kidiimobile/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:kidiimobile/features/home/presentation/screens/home_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'helpers/test_cubit_dependencies.dart';
 
 void main() {
@@ -14,14 +16,11 @@ void main() {
     await _pumpHome(tester, const Locale('fr'));
 
     expect(find.text('Les Petits Anges'), findsOneWidget);
-    expect(find.text('Mercredi 4 novembre'), findsOneWidget);
     expect(find.text('Présent'), findsOneWidget);
-    expect(find.text('à 08:15'), findsOneWidget);
-    expect(find.text('14 jours de présence ce mois'), findsOneWidget);
-    expect(find.text('Aujourd’hui : couscous aux légumes'), findsOneWidget);
-    expect(find.text('Prochain : dessin à 10:00'), findsOneWidget);
-    expect(find.text('Cacahuètes, lait'), findsOneWidget);
-    expect(find.text('Mis à jour à 10:32'), findsOneWidget);
+    expect(find.text('Arrivé à 08:15'), findsOneWidget);
+    expect(find.text('Repas : Couscous aux légumes'), findsOneWidget);
+    expect(find.text('Prochain : dessin à 10:00'), findsNothing);
+    expect(find.text('Mis à jour à l’instant'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -31,14 +30,11 @@ void main() {
     await _pumpHome(tester, const Locale('ar'));
 
     expect(find.text('روضة الملائكة الصغار'), findsOneWidget);
-    expect(find.text('الأربعاء 4 نوفمبر'), findsOneWidget);
     expect(find.text('حاضر'), findsOneWidget);
-    expect(find.text('الساعة 08:15'), findsOneWidget);
-    expect(find.text('14 يوم حضور هذا الشهر'), findsOneWidget);
-    expect(find.text('اليوم: كسكس بالخضار'), findsOneWidget);
-    expect(find.text('التالي: الرسم 10:00'), findsOneWidget);
-    expect(find.text('الفول السوداني، الحليب'), findsOneWidget);
-    expect(find.text('آخر تحديث 10:32'), findsOneWidget);
+    expect(find.text('وصل الساعة 08:15'), findsOneWidget);
+    expect(find.text('الوجبة: Couscous aux légumes'), findsOneWidget);
+    expect(find.text('التالي: الرسم 10:00'), findsNothing);
+    expect(find.text('تم التحديث الآن'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
@@ -63,6 +59,11 @@ Future<void> _pumpHome(WidgetTester tester, Locale locale) async {
         attendanceStatus: ChildAttendanceStatus.present,
       ),
     ],
+  );
+  dependencies.authCubit.session = ParentSession(
+    kindergartenName: locale.languageCode == 'ar'
+        ? 'روضة الملائكة الصغار'
+        : 'Les Petits Anges',
   );
   addTearDown(dependencies.close);
 
@@ -91,10 +92,6 @@ Future<void> _pumpHome(WidgetTester tester, Locale locale) async {
               NavigationDestination(
                 icon: const Icon(LucideIcons.home),
                 label: locale.languageCode == 'ar' ? 'الرئيسية' : 'Accueil',
-              ),
-              NavigationDestination(
-                icon: const Icon(LucideIcons.bell),
-                label: locale.languageCode == 'ar' ? 'التنبيهات' : 'Alertes',
               ),
               NavigationDestination(
                 icon: const Icon(LucideIcons.settings),

@@ -40,7 +40,7 @@ void main() {
     expect(container.alertsCubit.state.unreadCount('demo-child'), 0);
     expect(container.alertsCubit.state.unreadCount('demo-yacine'), 2);
 
-    container.childrenCubit.selectChild('demo-yacine');
+    await container.childrenCubit.selectChild('demo-yacine');
     await tester.pumpAndSettle();
     expect(find.text('Yacine est arrivé à 08:15'), findsOneWidget);
     expect(find.text('Tout marquer comme lu'), findsOneWidget);

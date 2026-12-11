@@ -8,7 +8,6 @@ import 'package:kidiimobile/core/widgets/primary_button.dart';
 import 'package:kidiimobile/core/widgets/state_views.dart';
 import 'package:kidiimobile/features/auth/logic/auth_cubit.dart';
 import 'package:kidiimobile/features/auth/presentation/widgets/auth_scaffold.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -35,13 +34,20 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     final l = AppLocalizations.of(context);
+    context.read<AuthCubit>().clearAuthError();
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      await context.read<AuthCubit>().login(_email.text.trim(), _password.text);
-      // the router redirect moves to the app once the state is signed in
+      final email = _email.text.trim();
+      final requiresCode = await context.read<AuthCubit>().login(
+        email,
+        _password.text,
+      );
+      if (requiresCode && mounted) {
+        context.push('/code', extra: {'email': email, 'isLogin': true});
+      }
     } catch (e) {
       if (mounted) setState(() => _error = errorText(l, e));
     } finally {
@@ -53,6 +59,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
+    final sessionError = context.watch<AuthCubit>().authError;
     return AuthScaffold(
       showBack: true,
       child: SingleChildScrollView(
@@ -101,11 +108,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Text(l.forgotPassword),
                 ),
               ),
-              if (_error != null)
+              if (_error != null || sessionError != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
-                    _error!,
+                    _error ?? errorText(l, sessionError!),
                     style: const TextStyle(color: AppColors.red),
                   ),
                 ),
@@ -113,12 +120,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 label: l.logIn,
                 loading: _loading,
                 onPressed: _submit,
-              ),
-              TextButton(
-                // The kindergarten phone number comes from the backend later; placeholder for now.
-                onPressed: () =>
-                    launchUrl(Uri(scheme: 'tel', path: '0555123456')),
-                child: Text(l.callKindergarten),
               ),
               TextButton(
                 onPressed: () => context.pushReplacement('/signup'),

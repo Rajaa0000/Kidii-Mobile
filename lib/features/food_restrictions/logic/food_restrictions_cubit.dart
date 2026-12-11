@@ -82,9 +82,11 @@ class FoodRestrictionsCubit extends Cubit<FoodRestrictionsState> {
     try {
       await _repository.saveForChild(childId, updatedRestrictions);
       if (isClosed || state.childId != childId) return;
+      final savedRestrictions = await _repository.loadForChild(childId);
+      if (isClosed || state.childId != childId) return;
       emit(
         state.copyWith(
-          restrictions: updatedRestrictions,
+          restrictions: savedRestrictions,
           isSaving: false,
           clearError: true,
         ),
@@ -115,9 +117,11 @@ class FoodRestrictionsCubit extends Cubit<FoodRestrictionsState> {
     try {
       await _repository.saveForChild(childId, updatedRestrictions);
       if (isClosed || state.childId != childId) return;
+      final savedRestrictions = await _repository.loadForChild(childId);
+      if (isClosed || state.childId != childId) return;
       emit(
         state.copyWith(
-          restrictions: updatedRestrictions,
+          restrictions: savedRestrictions,
           isSaving: false,
           clearError: true,
         ),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kidiimobile/core/config/demo_mode_cubit.dart';
+import 'package:kidiimobile/features/alerts/data/repositories/alerts_repository.dart';
 
 class AlertsState {
   const AlertsState({required this.demoMode, this.readChildIds = const {}});
@@ -14,18 +15,35 @@ class AlertsState {
 }
 
 class AlertsCubit extends Cubit<AlertsState> {
-  AlertsCubit(DemoModeCubit demoMode)
+  AlertsCubit(DemoModeCubit demoMode, {AlertsRepository? repository})
     : _demoMode = demoMode,
+      _repository = repository,
       super(AlertsState(demoMode: demoMode.state)) {
+    if (_repository != null) unawaited(load());
     _demoSubscription = _demoMode.stream.listen((enabled) {
-      emit(AlertsState(demoMode: enabled));
+      if (enabled) {
+        unawaited(load());
+      } else {
+        emit(const AlertsState(demoMode: false));
+      }
     });
   }
 
   final DemoModeCubit _demoMode;
+  final AlertsRepository? _repository;
   late final StreamSubscription<bool> _demoSubscription;
 
-  void markAllRead(String childId) {
+  Future<void> load() async {
+    final repository = _repository;
+    if (repository == null) return;
+    final readChildIds = await repository.loadReadChildIds();
+    if (isClosed) return;
+    emit(AlertsState(demoMode: _demoMode.state, readChildIds: readChildIds));
+  }
+
+  Future<void> markAllRead(String childId) async {
+    await _repository?.markAllRead(childId);
+    if (isClosed) return;
     emit(
       AlertsState(
         demoMode: state.demoMode,

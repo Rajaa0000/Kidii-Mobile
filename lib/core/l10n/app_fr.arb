@@ -45,7 +45,7 @@
   "homeDate": "Mercredi 4 novembre",
   "chooseChildTitle": "Qui souhaitez-vous voir ?",
   "childStatusPresent": "Présent",
-  "childStatusNotArrived": "Pas encore arrivé",
+  "childStatusNotMarked": "Non indiqué",
   "childStatusAbsent": "Absent",
   "tabHome": "Accueil",
   "tabAlerts": "Alertes",
@@ -108,7 +108,24 @@
   "nextActivity": "Prochain : dessin à 10:00",
   "foodRestrictions": "Restrictions alimentaires",
   "restrictionDetails": "Cacahuètes, lait",
-  "lastUpdated": "Mis à jour à 10:32",
+  "lastUpdated": "Pas encore synchronisé",
+  "dataUpdatedAt": "Mis à jour à {time}",
+  "@dataUpdatedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dataUpdatedJustNow": "Mis à jour à l’instant",
+  "dataUpdatedMinutesAgo": "Mis à jour il y a {minutes} min",
+  "@dataUpdatedMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "retry": "Réessayer",
   "errorGeneric": "Une erreur est survenue. Réessayez.",
   "errorOffline": "Pas de connexion. Réessayez.",
@@ -116,10 +133,62 @@
   "errorPasswordMismatch": "Les mots de passe ne correspondent pas.",
   "errorPasswordShort": "Au moins 8 caractères.",
   "errorEmail": "Adresse e-mail invalide.",
+  "errorEmailNotRegistered": "Cette adresse e-mail n’est pas enregistrée par la crèche.",
+  "errorAccountInactive": "Ce compte ou cette crèche est inactif. Contactez votre crèche.",
+  "errorRateLimited": "Trop de tentatives. Veuillez réessayer dans un instant.",
+  "errorInvalidCode": "Ce code est invalide ou a expiré. Demandez-en un nouveau.",
+  "homeArrivalTime": "Arrivé à {time}",
+  "@homeArrivalTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDepartureTime": "Départ à {time}",
+  "@homeDepartureTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDepartureBy": "Départ à {time} · récupéré par {name}",
+  "@homeDepartureBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeMeal": "Repas : {meal}",
+  "@homeMeal": {
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "previousWeek": "Semaine précédente",
+  "nextWeek": "Semaine suivante",
+  "today": "Aujourd’hui",
+  "mealBreakfast": "Petit-déjeuner",
+  "mealLunch": "Déjeuner",
+  "mealDinner": "Dîner",
+  "mealAte": "A mangé",
+  "mealDidNotEat": "N’a pas mangé",
+  "mealNotRecorded": "Non enregistré",
+  "noMealsEnabled": "Aucun repas n’est activé.",
+  "noActivities": "Aucune activité prévue.",
+  "now": "Maintenant",
   "language": "Langue",
   "languageArabic": "Arabe",
   "languageFrench": "Français",
   "settingsPhoneNumber": "Numéro de téléphone",
+  "settingsEmail": "E-mail",
   "settingsChildren": "Mes enfants",
   "settingsPhoneChangeHint": "Pour changer votre numéro, contactez la crèche.",
   "notifications": "Notifications",

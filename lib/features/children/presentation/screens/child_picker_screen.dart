@@ -84,9 +84,22 @@ class _ChildPickerScreenState extends State<ChildPickerScreen> {
                           (selectedId == null &&
                               children.children.isNotEmpty &&
                               child.id == children.children.first.id),
-                      onTap: () {
-                        context.read<ChildrenCubit>().selectChild(child.id);
-                        context.go(widget.returnLocation ?? '/home');
+                      onTap: () async {
+                        try {
+                          await context.read<ChildrenCubit>().selectChild(
+                            child.id,
+                          );
+                        } catch (error) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(l.errorGeneric)),
+                            );
+                          }
+                          return;
+                        }
+                        if (context.mounted) {
+                          context.go(widget.returnLocation ?? '/home');
+                        }
                       },
                     ),
                     const SizedBox(height: 15),
@@ -144,8 +157,7 @@ class _ChildCard extends StatelessWidget {
                   colorSeed: child.fullName,
                   size: 56,
                   showUnarrivedBadge:
-                      child.attendanceStatus ==
-                      ChildAttendanceStatus.notArrived,
+                      child.attendanceStatus == ChildAttendanceStatus.notMarked,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -226,8 +238,8 @@ _statusPresentation(AppLocalizations l, ChildAttendanceStatus? status) {
       foreground: AppColors.green,
       icon: LucideIcons.checkCircle,
     ),
-    ChildAttendanceStatus.notArrived => (
-      label: l.childStatusNotArrived,
+    ChildAttendanceStatus.notMarked => (
+      label: l.childStatusNotMarked,
       background: AppColors.mutedBg,
       foreground: AppColors.gray,
       icon: LucideIcons.clock3,
@@ -239,7 +251,7 @@ _statusPresentation(AppLocalizations l, ChildAttendanceStatus? status) {
       icon: LucideIcons.xCircle,
     ),
     null => (
-      label: l.attendance,
+      label: l.childStatusNotMarked,
       background: AppColors.mutedBg,
       foreground: AppColors.gray,
       icon: LucideIcons.clock3,
