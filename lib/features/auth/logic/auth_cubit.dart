@@ -83,19 +83,9 @@ class AuthCubit extends Cubit<AuthStatus> {
     }
   }
 
-  Future<bool> login(String email, String password) async {
+  Future<void> login(String email, String password) async {
     authError = null;
-    final requiresVerification = await _authRepository.login(email, password);
-    if (!requiresVerification) _signedIn();
-    return requiresVerification;
-  }
-
-  Future<void> verifyCode(
-    String email,
-    String code, {
-    required bool isLogin,
-  }) async {
-    await _authRepository.verifyCode(email, code, isLogin: isLogin);
+    await _authRepository.login(email, password);
     _signedIn();
   }
 

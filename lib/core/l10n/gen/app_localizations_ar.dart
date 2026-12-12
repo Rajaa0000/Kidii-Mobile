@@ -35,7 +35,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loginTitle => 'مرحباً بعودتك';
 
   @override
-  String get loginHint => 'سجّل الدخول ببريدك الإلكتروني وكلمة المرور.';
+  String get loginHint =>
+      'استخدم البريد الإلكتروني وكلمة المرور اللذين زودتك بهما الروضة.';
 
   @override
   String get signupTitle => 'إنشاء حسابك';

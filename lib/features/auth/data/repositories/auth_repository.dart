@@ -19,40 +19,10 @@ class AuthRepository {
   Future<void> _save(AuthTokens tokens) =>
       _tokens.save(tokens.accessToken, tokens.refreshToken);
 
-  Future<bool> login(String email, String password) => _guard(() async {
-    final deviceId = await _tokens.getOrCreateDeviceId();
-    final response = await _remote.login(email, password, deviceId);
-    if (_hasTokens(response)) {
-      await _save(AuthTokens.fromJson(response));
-      return false;
-    }
-    final requiresVerification =
-        response['requires_verification'] == true ||
-        response['requires_code'] == true ||
-        response['code_required'] == true ||
-        response['verification_required'] == true ||
-        response['status'] == 'verification_required';
-    return requiresVerification || !_hasTokens(response);
+  Future<void> login(String email, String password) => _guard(() async {
+    final response = await _remote.login(email, password);
+    await _save(AuthTokens.fromJson(response));
   });
-
-  Future<void> signup(String email, String password) => _guard(() async {
-    final deviceId = await _tokens.getOrCreateDeviceId();
-    await _remote.signup(email, password, deviceId);
-  });
-
-  Future<void> verifyCode(String email, String code, {required bool isLogin}) =>
-      _guard(() async {
-        final deviceId = await _tokens.getOrCreateDeviceId();
-        final tokens = isLogin
-            ? await _remote.verifyLogin(email, code, deviceId)
-            : await _remote.verifySignup(email, code, deviceId);
-        await _save(tokens);
-      });
-
-  Future<void> resendCode(String email, {required bool isLogin}) =>
-      _guard(() async {
-        await _remote.resendCode(email, isLogin ? 'login' : 'signup');
-      });
 
   Future<SessionCheck?> verifyCurrentSession() => _guard(() async {
     final access = await _tokens.readAccess();
@@ -83,11 +53,4 @@ class AuthRepository {
 
   Future<void> clearTokens() => _tokens.clear();
 
-  bool _hasTokens(Map<String, dynamic> response) {
-    final tokens = response['tokens'];
-    if (tokens is Map) return true;
-    return response['access'] is String ||
-        response['access_token'] is String ||
-        response['accessToken'] is String;
-  }
 }

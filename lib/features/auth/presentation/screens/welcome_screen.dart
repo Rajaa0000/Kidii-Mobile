@@ -89,13 +89,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     ),
                   const Spacer(),
                   PrimaryButton(
-                    label: l.createAccount,
-                    onPressed: () => context.push('/signup'),
-                  ),
-                  const SizedBox(height: 12),
-                  PrimaryButton(
                     label: l.logIn,
-                    outlined: true,
                     onPressed: () => context.push('/login'),
                   ),
                   if (kDebugMode) ...[

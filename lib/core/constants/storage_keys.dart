@@ -1,7 +1,6 @@
 abstract final class StorageKeys {
   static const accessToken = 'access';
   static const refreshToken = 'refresh';
-  static const deviceId = 'device_id';
   static const locale = 'locale';
   static const settingsReturnPending = 'settings_return_pending';
   static const settingsReturnDemoMode = 'settings_return_demo_mode';

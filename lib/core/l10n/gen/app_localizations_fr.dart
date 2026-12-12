@@ -37,7 +37,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get loginHint =>
-      'Connectez-vous avec votre e-mail et votre mot de passe.';
+      'Utilisez l’adresse e-mail et le mot de passe fournis par votre crèche.';
 
   @override
   String get signupTitle => 'Créez votre compte';

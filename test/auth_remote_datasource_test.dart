@@ -9,21 +9,23 @@ import 'package:kidiimobile/core/storage/token_storage.dart';
 
 void main() {
   test(
-    'signup sends terms and stable device ID to parent signup endpoint',
+    'login sends email and password and returns token pair',
     () async {
-      final adapter = _StubAdapter((_) => _jsonResponse({'message': 'sent'}));
+      final adapter = _StubAdapter((_) => _jsonResponse({
+        'user': {'id': 7, 'role': 'parent'},
+        'tokens': {'access': 'access-new', 'refresh': 'refresh-new'},
+      }));
       final source = AuthRemoteDataSource(_dio(adapter));
 
-      await source.signup('parent@example.test', 'password123', 'device-id');
+      final result = await source.login('parent@example.test', 'password123');
 
       final request = adapter.requests.single;
-      expect(request.uri.path, '/api/v1/auth/signup/');
+      expect(request.uri.path, '/api/v1/auth/login/');
       expect(request.data, {
         'email': 'parent@example.test',
         'password': 'password123',
-        'accept_terms': true,
-        'device_id': 'device-id',
       });
+      expect(result['tokens']['access'], 'access-new');
     },
   );
 
@@ -64,18 +66,6 @@ void main() {
     },
   );
 
-  test('resend uses purpose and has no client countdown parameter', () async {
-    final adapter = _StubAdapter((_) => _jsonResponse({'message': 'sent'}));
-    final source = AuthRemoteDataSource(_dio(adapter));
-
-    await source.resendCode('parent@example.test', 'login');
-
-    expect(adapter.requests.single.uri.path, '/api/v1/auth/code/resend/');
-    expect(adapter.requests.single.data, {
-      'email': 'parent@example.test',
-      'purpose': 'login',
-    });
-  });
 }
 
 Dio _dio(_StubAdapter adapter) =>

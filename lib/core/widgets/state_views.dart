@@ -7,12 +7,8 @@ import 'package:kidiimobile/core/widgets/primary_button.dart';
 
 String errorText(AppLocalizations l, Object e) {
   final ex = ApiException.from(e);
-  if (ex.code == 'email_not_registered') return l.errorEmailNotRegistered;
   if (ex.code == 'account_inactive' || ex.code == 'kindergarten_inactive') {
     return l.errorAccountInactive;
-  }
-  if (ex.code == 'invalid_code' || ex.code == 'verification_code_invalid') {
-    return l.errorInvalidCode;
   }
   if (ex.statusCode == 429) return l.errorRateLimited;
   if (ex.isOffline) return l.errorOffline;

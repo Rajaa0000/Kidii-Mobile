@@ -10,59 +10,15 @@ class AuthRemoteDataSource {
   Future<Map<String, dynamic>> login(
     String email,
     String password,
-    String deviceId,
   ) async {
     final res = await _dio.post(
       ApiEndpoints.login,
-      data: {'email': email, 'password': password, 'device_id': deviceId},
+      data: {'email': email, 'password': password},
     );
     final response = res.data as Map<String, dynamic>;
     return response['data'] is Map<String, dynamic>
         ? response['data'] as Map<String, dynamic>
         : response;
-  }
-
-  Future<void> signup(String email, String password, String deviceId) async {
-    await _dio.post(
-      ApiEndpoints.signup,
-      data: {
-        'email': email,
-        'password': password,
-        'accept_terms': true,
-        'device_id': deviceId,
-      },
-    );
-  }
-
-  Future<AuthTokens> verifySignup(
-    String email,
-    String code,
-    String deviceId,
-  ) async {
-    final res = await _dio.post(
-      ApiEndpoints.signupVerify,
-      data: {'email': email, 'code': code, 'device_id': deviceId},
-    );
-    return AuthTokens.fromJson(res.data as Map<String, dynamic>);
-  }
-
-  Future<AuthTokens> verifyLogin(
-    String email,
-    String code,
-    String deviceId,
-  ) async {
-    final res = await _dio.post(
-      ApiEndpoints.loginVerify,
-      data: {'email': email, 'code': code, 'device_id': deviceId},
-    );
-    return AuthTokens.fromJson(res.data as Map<String, dynamic>);
-  }
-
-  Future<void> resendCode(String email, String purpose) async {
-    await _dio.post(
-      ApiEndpoints.resendCode,
-      data: {'email': email, 'purpose': purpose},
-    );
   }
 
   Future<SessionCheck> checkSession(String access, String? refresh) async {

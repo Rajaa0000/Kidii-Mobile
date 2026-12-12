@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:kidiimobile/core/l10n/gen/app_localizations.dart';
 import 'package:kidiimobile/core/theme/app_colors.dart';
 import 'package:kidiimobile/core/widgets/kidii_logo.dart';
@@ -41,13 +40,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       final email = _email.text.trim();
-      final requiresCode = await context.read<AuthCubit>().login(
-        email,
-        _password.text,
-      );
-      if (requiresCode && mounted) {
-        context.push('/code', extra: {'email': email, 'isLogin': true});
-      }
+      await context.read<AuthCubit>().login(email, _password.text);
     } catch (e) {
       if (mounted) setState(() => _error = errorText(l, e));
     } finally {
@@ -99,15 +92,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 validator: (v) =>
                     (v ?? '').isEmpty ? l.errorPasswordShort : null,
               ),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  onPressed: () {
-                    /* TODO: reset password flow */
-                  },
-                  child: Text(l.forgotPassword),
-                ),
-              ),
               if (_error != null || sessionError != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -120,10 +104,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 label: l.logIn,
                 loading: _loading,
                 onPressed: _submit,
-              ),
-              TextButton(
-                onPressed: () => context.pushReplacement('/signup'),
-                child: Text(l.createAccount),
               ),
             ],
           ),

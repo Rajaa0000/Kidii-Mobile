@@ -6,9 +6,7 @@ import 'package:kidiimobile/core/router/main_shell.dart';
 import 'package:kidiimobile/core/storage/settings_return_cubit.dart';
 import 'package:kidiimobile/core/storage/welcome_seen_cubit.dart';
 import 'package:kidiimobile/features/auth/logic/auth_cubit.dart';
-import 'package:kidiimobile/features/auth/presentation/screens/code_screen.dart';
 import 'package:kidiimobile/features/auth/presentation/screens/login_screen.dart';
-import 'package:kidiimobile/features/auth/presentation/screens/signup_screen.dart';
 import 'package:kidiimobile/features/auth/presentation/screens/welcome_screen.dart';
 import 'package:kidiimobile/features/children/presentation/screens/child_picker_screen.dart';
 import 'package:kidiimobile/features/food_restrictions/presentation/screens/food_restrictions_screen.dart';
@@ -20,7 +18,7 @@ import 'package:kidiimobile/features/meals/presentation/widgets/meals_scaffold.d
 import 'package:kidiimobile/features/settings/presentation/screens/settings_screen.dart';
 import 'package:kidiimobile/features/splash/splash_screen.dart';
 
-const _open = ['/welcome', '/login', '/signup', '/code'];
+const _open = ['/welcome', '/login'];
 
 class RouterRefreshListenable extends ChangeNotifier {
   RouterRefreshListenable(
@@ -92,20 +90,6 @@ GoRouter createAppRouter(
       GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
       GoRoute(path: '/welcome', builder: (_, __) => const WelcomeScreen()),
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
-      GoRoute(path: '/signup', builder: (_, __) => const SignupScreen()),
-      GoRoute(
-        path: '/code',
-        builder: (_, state) {
-          final extra = state.extra;
-          if (extra is Map<String, Object?>) {
-            return CodeScreen(
-              email: extra['email']! as String,
-              isLogin: extra['isLogin'] as bool? ?? false,
-            );
-          }
-          return CodeScreen(email: extra! as String);
-        },
-      ),
       GoRoute(
         path: '/children',
         builder: (_, state) => ChildPickerScreen(
