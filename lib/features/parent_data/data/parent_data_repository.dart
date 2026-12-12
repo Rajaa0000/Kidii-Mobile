@@ -170,12 +170,40 @@ class ParentDataRepository {
       }
       return cached;
     }
-    final rows = _records(response.data, const [
+    var rows = _records(response.data, const [
       'timetable',
       'schedule',
       'activities',
       'entries',
     ]);
+    if (rows.isEmpty) {
+      Object? payload = response.data;
+      if (payload is Map<String, dynamic> && payload['data'] is Map<String, dynamic>) {
+        payload = payload['data'];
+      }
+      if (payload is Map<String, dynamic>) {
+        final days = payload['days'];
+        if (days is Map) {
+          final flattened = <Map<String, dynamic>>[];
+          days.forEach((dayKey, value) {
+            if (value is! List) return;
+            final weekday = int.tryParse(dayKey.toString());
+            if (weekday == null) return;
+            for (final item in value.whereType<Map<String, dynamic>>()) {
+              flattened.add({...item, 'weekday': weekday});
+            }
+            for (final item in value.whereType<Map<Object?, Object?>>()) {
+              flattened.add({
+                for (final entry in item.entries)
+                  entry.key.toString(): entry.value,
+                'weekday': weekday,
+              });
+            }
+          });
+          rows = flattened;
+        }
+      }
+    }
     final entries = <TimetableEntry>[];
     for (final row in rows) {
       final weekday = _weekday(

@@ -24,8 +24,11 @@ class FoodRestriction {
     }
 
     if (json is Map<String, dynamic>) {
-      final name = json['name'];
-      final isAllergy = json['isAllergy'] ?? json['is_allergy'];
+      final name = json['name'] ?? json['food'];
+      final isAllergy =
+          json['isAllergy'] ??
+          json['is_allergy'] ??
+          json['allergy_or_not'];
       final templateName = json['template'];
       if (name is! String || (isAllergy != null && isAllergy is! bool)) {
         throw const FormatException('Stored food restriction is invalid.');

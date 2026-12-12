@@ -164,11 +164,19 @@ class _PresenceScreenState extends State<PresenceScreen> {
 
   Widget _weekHeader(AppLocalizations l, List<DateTime> weeks, String locale) {
     final index = weeks.indexWhere((week) => _sameDay(week, _weekStart));
-    final firstDay = _weekStart.isBefore(DateTime.now())
-        ? _weekStart
-        : DateTime.now();
-    final end = _weekStart.add(const Duration(days: 6));
-    final lastDay = end.isAfter(DateTime.now()) ? DateTime.now() : end;
+    final now = DateTime.now();
+    final monthStart = DateTime(now.year, now.month);
+    final monthToday = DateTime(now.year, now.month, now.day);
+    final startCandidate = _weekStart.isBefore(monthStart)
+        ? monthStart
+        : _weekStart;
+    final firstDay = startCandidate.isAfter(monthToday)
+        ? monthToday
+        : startCandidate;
+    final endCandidate = _weekStart.add(const Duration(days: 6));
+    final lastDay = endCandidate.isAfter(monthToday)
+        ? monthToday
+        : endCandidate;
     final range =
         '${DateFormat('d MMM', locale).format(firstDay)} – '
         '${DateFormat('d MMM yyyy', locale).format(lastDay)}';

@@ -64,7 +64,7 @@ class ApiFoodRestrictionsRepository implements FoodRestrictionsRepository {
     for (final item in restrictions.where((item) => item.id == null)) {
       await _dio.post(
         ApiEndpoints.childRestrictions(childId),
-        data: {'name': item.name, 'is_allergy': item.isAllergy},
+        data: {'food': item.name, 'allergy_or_not': item.isAllergy},
       );
     }
     final response = await _dio.get(ApiEndpoints.childRestrictions(childId));

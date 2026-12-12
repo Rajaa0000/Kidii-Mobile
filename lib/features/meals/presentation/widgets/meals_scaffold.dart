@@ -327,6 +327,12 @@ class _TimetableScreenState extends State<_TimetableScreen> {
     final l = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).languageCode;
     final child = context.watch<ChildrenCubit>().state.selectedChild;
+    final workDays =
+        context.watch<AuthCubit>().session?.workDays ?? const <int>{};
+    final workingDays = _workingWeekdays(workDays);
+    final selectedWeekday = workingDays.contains(_selectedWeekday)
+        ? _selectedWeekday
+        : workingDays.first;
     if (child != null && child.id != _childId) {
       _childId = child.id;
       _request = _loadTimetable(child);
@@ -372,22 +378,31 @@ class _TimetableScreenState extends State<_TimetableScreen> {
                     child: Center(
                       child: ErrorCard(
                         error: snapshot.error!,
-                        onRetry: () => setState(() => _request = null),
+                        onRetry: () {
+                          final currentChild = context
+                              .read<ChildrenCubit>()
+                              .state
+                              .selectedChild;
+                          setState(() {
+                            _request = currentChild == null
+                                ? null
+                                : _loadTimetable(currentChild);
+                          });
+                        },
                       ),
                     ),
                   );
                 }
                 final entries = snapshot.data ?? const <TimetableEntry>[];
-                final days = _weekdays(locale);
                 final dayEntries = entries
-                    .where((entry) => entry.weekday == _selectedWeekday)
+                    .where((entry) => entry.weekday == selectedWeekday)
                     .toList();
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 20),
                   children: [
                     Row(
                       children: [
-                        for (var day = 0; day < 7; day++)
+                        for (final day in workingDays)
                           Expanded(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
@@ -397,10 +412,10 @@ class _TimetableScreenState extends State<_TimetableScreen> {
                                 onPressed: () =>
                                     setState(() => _selectedWeekday = day),
                                 style: TextButton.styleFrom(
-                                  backgroundColor: day == _selectedWeekday
+                                  backgroundColor: day == selectedWeekday
                                       ? AppColors.sage
                                       : Colors.white,
-                                  foregroundColor: day == _selectedWeekday
+                                  foregroundColor: day == selectedWeekday
                                       ? Colors.white
                                       : AppColors.ink,
                                   padding: const EdgeInsets.symmetric(
@@ -408,7 +423,7 @@ class _TimetableScreenState extends State<_TimetableScreen> {
                                   ),
                                 ),
                                 child: Text(
-                                  days[day],
+                                  _weekdayLabel(locale, day),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -484,10 +499,18 @@ class _TimetableScreenState extends State<_TimetableScreen> {
     );
   }
 
-  static List<String> _weekdays(String locale) => [
-    for (var day = 0; day < 7; day++)
-      DateFormat.E(locale).format(DateTime(2024, 1, 7 + day)),
-  ];
+  static List<int> _workingWeekdays(Set<int> workDays) {
+    if (workDays.isEmpty) {
+      return List<int>.generate(7, (day) => day);
+    }
+    return [
+      for (var day = 0; day < 7; day++)
+        if (workDays.contains(day)) day,
+    ];
+  }
+
+  static String _weekdayLabel(String locale, int weekday) =>
+      DateFormat.E(locale).format(DateTime(2024, 1, 7 + weekday));
 }
 
 String _dateKey(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
