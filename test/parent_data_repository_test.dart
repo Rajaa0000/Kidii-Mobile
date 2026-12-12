@@ -108,6 +108,33 @@ void main() {
     expect(second.single.activity, 'Art');
     expect(second.single.weekday, 1);
   });
+
+  test('timetable parses backend day-map response', () async {
+    final adapter = _StubAdapter(
+      (_) => _jsonResponse({
+        'days': {
+          '1': [
+            {
+              'start_time': '09:00',
+              'end_time': '10:00',
+              'activity': 'Morning circle',
+            },
+          ],
+          '3': [
+            {'start_time': '11:00', 'end_time': '11:30', 'activity': 'Drawing'},
+          ],
+        },
+      }),
+    );
+    final repository = ParentDataRepository(_dio(adapter));
+
+    final entries = await repository.fetchTimetable('child-1');
+
+    expect(entries, hasLength(2));
+    expect(entries.first.weekday, 1);
+    expect(entries.first.activity, 'Morning circle');
+    expect(entries.last.weekday, 3);
+  });
 }
 
 Dio _dio(_StubAdapter adapter) =>

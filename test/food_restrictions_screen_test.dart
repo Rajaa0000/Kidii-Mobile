@@ -197,6 +197,18 @@ void main() {
       );
     },
   );
+
+  test('backend restriction fields are parsed correctly', () {
+    final restriction = FoodRestriction.fromJson({
+      'id': 42,
+      'food': 'Peanuts',
+      'allergy_or_not': true,
+    });
+
+    expect(restriction.id, '42');
+    expect(restriction.name, 'Peanuts');
+    expect(restriction.isAllergy, isTrue);
+  });
 }
 
 LocalDatabase _testDatabase() => LocalDatabase(

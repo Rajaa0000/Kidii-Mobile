@@ -177,32 +177,7 @@ class ParentDataRepository {
       'entries',
     ]);
     if (rows.isEmpty) {
-      Object? payload = response.data;
-      if (payload is Map<String, dynamic> && payload['data'] is Map<String, dynamic>) {
-        payload = payload['data'];
-      }
-      if (payload is Map<String, dynamic>) {
-        final days = payload['days'];
-        if (days is Map) {
-          final flattened = <Map<String, dynamic>>[];
-          days.forEach((dayKey, value) {
-            if (value is! List) return;
-            final weekday = int.tryParse(dayKey.toString());
-            if (weekday == null) return;
-            for (final item in value.whereType<Map<String, dynamic>>()) {
-              flattened.add({...item, 'weekday': weekday});
-            }
-            for (final item in value.whereType<Map<Object?, Object?>>()) {
-              flattened.add({
-                for (final entry in item.entries)
-                  entry.key.toString(): entry.value,
-                'weekday': weekday,
-              });
-            }
-          });
-          rows = flattened;
-        }
-      }
+      rows = _timetableRows(response.data);
     }
     final entries = <TimetableEntry>[];
     for (final row in rows) {
@@ -238,6 +213,35 @@ class ParentDataRepository {
     final responseEtag = response.headers.value('etag');
     if (responseEtag != null) _timetableEtags[childId] = responseEtag;
     return immutableEntries;
+  }
+
+  static List<Map<String, dynamic>> _timetableRows(Object? data) {
+    Object? payload = data;
+    if (payload is Map<String, dynamic> &&
+        payload['data'] is Map<String, dynamic>) {
+      payload = payload['data'];
+    }
+    if (payload is! Map<String, dynamic>) return const [];
+
+    final days = payload['days'];
+    if (days is! Map) return const [];
+
+    final rows = <Map<String, dynamic>>[];
+    for (final day in days.entries) {
+      final weekday = int.tryParse(day.key.toString());
+      if (weekday == null || day.value is! List) continue;
+      for (final item in day.value as List) {
+        if (item is Map<String, dynamic>) {
+          rows.add({...item, 'weekday': weekday});
+        } else if (item is Map) {
+          rows.add({
+            for (final entry in item.entries) entry.key.toString(): entry.value,
+            'weekday': weekday,
+          });
+        }
+      }
+    }
+    return rows;
   }
 
   static List<Map<String, dynamic>> _records(Object? data, List<String> keys) {

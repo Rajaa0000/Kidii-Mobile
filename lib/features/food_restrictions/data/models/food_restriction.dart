@@ -25,12 +25,17 @@ class FoodRestriction {
 
     if (json is Map<String, dynamic>) {
       final name = json['name'] ?? json['food'];
-      final isAllergy =
-          json['isAllergy'] ??
-          json['is_allergy'] ??
-          json['allergy_or_not'];
+      final rawIsAllergy =
+          json['isAllergy'] ?? json['is_allergy'] ?? json['allergy_or_not'];
+      final isAllergy = switch (rawIsAllergy) {
+        null => false,
+        true || 1 => true,
+        false || 0 => false,
+        String value => value.toLowerCase() == 'true' || value == '1',
+        _ => null,
+      };
       final templateName = json['template'];
-      if (name is! String || (isAllergy != null && isAllergy is! bool)) {
+      if (name is! String || isAllergy == null) {
         throw const FormatException('Stored food restriction is invalid.');
       }
       final FoodRestrictionTemplate? template = switch (templateName) {
@@ -42,7 +47,7 @@ class FoodRestriction {
       return FoodRestriction(
         id: (json['id'] ?? json['remote_id'])?.toString(),
         name: name,
-        isAllergy: isAllergy as bool? ?? false,
+        isAllergy: isAllergy,
         template: template,
       );
     }
